@@ -73,12 +73,41 @@ The list shows every API access of the account, certbot ones titled by their dom
 **Details** shows the exact rights, the application and the dates. **Revoke** cuts an access at once, for every host
 using it; this cannot be undone. The current admin session is labelled "this session" and is closed from the header.
 
+## 5. Applications and the keyring
+
+TroussOVH keeps the applications you use in a **keyring** stored in the browser: Application Key, Application Secret,
+an optional label and the region. The session screen picks its application from it ("New application…" types new
+keys; "remember in this browser" adds them to the keyring), and "Another application" in **New access** picks from it
+too, so the secret goes straight into `ovh.ini`.
+
+The **Applications** tab, next to **API accesses**, merges the applications of your OVH account with the keyring:
+
+- **At OVH and in the keyring**, **At OVH only** (no secret stored: **Add the secret**), or **Keyring only** (not
+  found on this account: deleted, or another account's).
+- **Delete at OVH** deletes the application at OVH. **Every consumer key of the application is revoked**, so every
+  server using one stops working; the confirmation says how many accesses depend on it. It cannot be undone. The
+  application the current session runs on cannot be deleted.
+- **Forget** only removes the keyring copy (the application stays at OVH).
+- **Add an application** stores the keys of an application created on OVH's page (linked in the form).
+
+A session opened before application management existed lacks the rights to read applications: close it and open a
+new one.
+
+### Export and import
+
+**Export the keyring** downloads `troussovh-apps.json` (every region). **The file holds the Application Secrets in
+clear: keep it somewhere safe.** **Import a keyring (JSON)** merges such a file into the keyring: new applications are
+added, known ones take the file's secret and label. An invalid file changes nothing and the error says why.
+
+Both, and **Forget this application**, are also on the session screen, so a keyring can be restored or cleaned up
+without opening a session.
+
 ## Security notes
 
 - The Application Secret alone grants nothing: every call also needs a validated consumer key.
-- "Remember them in this browser" keeps the AK and AS in the browser's local storage. In Chromium-based browsers,
-  every HTML file opened from disk shares the same storage, so another local HTML file could read them. Uncheck the
-  box if that matters to you.
+- The keyring keeps the AK and AS in the browser's local storage. In Chromium-based browsers, every HTML file opened
+  from disk shares the same storage, so another local HTML file could read them. Uncheck "remember" when opening a
+  session, or **Forget** applications, if that matters to you.
 - Firefox keeps a separate storage per file path: keep the same file name and folder when you replace
   `troussovh.html` with a newer version, and the remembered keys stay available.
 - The page only talks to the OVH API (enforced by its Content-Security-Policy) and loads nothing else.

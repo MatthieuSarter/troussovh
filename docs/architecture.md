@@ -7,12 +7,12 @@ of a page opened from disk).
 
 ## Layers
 
-| Folder                                          | Role                                                                                                                              | Rules                                                   |
-| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `src/core/`                                     | Pure logic: regions, access rules, IP parsing, signature payload, certbot rendering, error classification, access view model, CSP | No I/O, no clock, no storage, no DOM; fully unit-tested |
-| `src/api/`                                      | `OvhClient` (signed calls, `fetch` injected), SHA-1 through Web Crypto, validation polling                                        | Thin; tested with a fake `fetch`                        |
-| `src/components/`                               | React screens: header, session screen, access list and tags, revoke dialog, create dialog, copy blocks                            | Thin; behavior tested with Testing Library              |
-| `src/storage.ts`, `src/theme.ts`, `src/i18n.ts` | Browser storage, light/dark/auto theme, FR/EN/ES translations                                                                     |                                                         |
+| Folder                                          | Role                                                                                                                                                                                            | Rules                                                   |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `src/core/`                                     | Pure logic: regions, access rules, IP parsing, signature payload, certbot rendering, error classification, access view model, application keyring (entries, merge with OVH, export/import), CSP | No I/O, no clock, no storage, no DOM; fully unit-tested |
+| `src/api/`                                      | `OvhClient` (signed calls, `fetch` injected), SHA-1 through Web Crypto, validation polling                                                                                                      | Thin; tested with a fake `fetch`                        |
+| `src/components/`                               | React screens: header, session screen, access list and tags, revoke dialog, create dialog, copy blocks                                                                                          | Thin; behavior tested with Testing Library              |
+| `src/storage.ts`, `src/theme.ts`, `src/i18n.ts` | Browser storage, light/dark/auto theme, FR/EN/ES translations                                                                                                                                   |                                                         |
 
 ## API calls
 

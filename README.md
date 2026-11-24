@@ -7,6 +7,8 @@ Let's Encrypt certificates for domains hosted at OVH (DNS-01 challenge, `certbot
 - **Create** an access for one or several domains with the **minimal rights** certbot needs, optionally restricted to
   some client IPs, and get a ready-to-use `ovh.ini`.
 - **Revoke** accesses.
+- **Manage applications**: list them (OVH account + a keyring stored in the browser), delete them at OVH, add
+  their keys to the keyring, and back the keyring up or restore it as JSON.
 
 It is one standalone HTML file: no server, no installation. The page talks to the OVH API directly from your browser
 and loads nothing from anywhere else.
