@@ -126,6 +126,18 @@ test("revoking asks for confirmation, then deletes the access", async () => {
   ]);
 });
 
+test("an access that vanished since the id list was read is skipped", async () => {
+  setup({
+    "GET /me/api/credential": { json: [1, 2, 3, 9] },
+    "GET /me/api/credential/9": {
+      status: 404,
+      json: { message: "The requested object (credentialId = 9) does not exist" },
+    },
+  });
+  expect(await screen.findByText("API accesses (3)")).toBeInTheDocument();
+  expect(screen.getAllByRole("article")).toHaveLength(3);
+});
+
 test("session lost: an invalid admin key ends the session", async () => {
   const { onSessionLost } = setup({
     "GET /me/api/credential": { status: 403, json: { message: "This credential is not valid" } },

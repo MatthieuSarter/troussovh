@@ -62,12 +62,15 @@ export async function waitForValidation(client: OvhClient, options: WaitOptions 
   }
 }
 
-/** The key's credential, or null while OVH still answers 403 (not validated yet). */
+/**
+ * The key's credential, or null while it cannot be read yet: OVH answers 403 until the key is validated, and a
+ * network failure or server error is retried at the next poll rather than losing the key (bounded by the timeout).
+ */
 async function currentOrPending(client: OvhClient): Promise<Credential | null> {
   try {
     return await client.currentCredential();
   } catch (error) {
-    if (error instanceof OvhApiError && error.status === 403) {
+    if (error instanceof OvhApiError && (error.status === null || error.status === 403 || error.status >= 500)) {
       return null;
     }
     throw error;

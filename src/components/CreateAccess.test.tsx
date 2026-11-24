@@ -62,16 +62,18 @@ function setup(routes: FakeRoutes = {}) {
   const openUrl = vi.fn();
   const onDone = vi.fn();
   const onCancel = vi.fn();
+  const onSessionLost = vi.fn();
   render(
     <CreateAccess
       session={{ client, credential: { ...credential(3, "validated"), rules: [...ADMIN_RULES] } }}
       openUrl={openUrl}
       onDone={onDone}
       onCancel={onCancel}
+      onSessionLost={onSessionLost}
       pollIntervalMs={1}
     />,
   );
-  return { fake, openUrl, onDone, onCancel };
+  return { fake, openUrl, onDone, onCancel, onSessionLost };
 }
 
 const submitName = "Create and validate at OVH";
@@ -168,4 +170,25 @@ test("cancel closes the dialog", async () => {
   const { onCancel } = setup();
   await user.click(await screen.findByRole("button", { name: "Cancel" }));
   await waitFor(() => expect(onCancel).toHaveBeenCalledOnce());
+});
+
+test("an admin key rejected while listing zones ends the session", async () => {
+  const { onSessionLost } = setup({
+    "GET /domain/zone": { status: 403, json: { message: "This credential is not valid" } },
+  });
+  await waitFor(() => expect(onSessionLost).toHaveBeenCalledOnce());
+});
+
+test("a wrong key for another application does not end the session", async () => {
+  const user = userEvent.setup();
+  const { onSessionLost } = setup({
+    "POST /auth/credential": { status: 403, json: { message: "Invalid application key" } },
+  });
+  await user.click(await screen.findByRole("button", { name: "example.com" }));
+  await user.click(screen.getByRole("radio", { name: "Another application" }));
+  await user.type(screen.getByLabelText("Application Key"), "wrongAK");
+  await user.type(screen.getByLabelText("Application Secret"), "otherAS");
+  await user.click(screen.getByRole("button", { name: submitName }));
+  expect(await screen.findByText(/OVH rejected the keys/)).toBeInTheDocument();
+  expect(onSessionLost).not.toHaveBeenCalled();
 });

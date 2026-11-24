@@ -7,7 +7,7 @@ import { parseAllowedIps } from "../core/ips";
 import { certbotRules } from "../core/rules";
 import type { AdminSession } from "../session";
 import { CopyBlock } from "./CopyBlock";
-import { describeError } from "./describe-error";
+import { describeError, isSessionLost } from "./describe-error";
 import { formatRules } from "./format-rules";
 
 export interface CreateAccessProps {
@@ -16,6 +16,8 @@ export interface CreateAccessProps {
   /** The access was created and its credentials handed over. */
   onDone: () => void;
   onCancel: () => void;
+  /** Called when the admin key stops being accepted (expired, revoked elsewhere). */
+  onSessionLost: () => void;
   /** Validation polling interval (tests shorten it). */
   pollIntervalMs?: number;
 }
@@ -37,7 +39,7 @@ type Phase =
 const CREDENTIALS_PATH = "/etc/letsencrypt/ovh.ini";
 
 /** Dialog creating a certbot access: pick domains and options, validate the key at OVH, copy `ovh.ini`. */
-export function CreateAccess({ session, openUrl, onDone, onCancel, pollIntervalMs }: CreateAccessProps) {
+export function CreateAccess({ session, openUrl, onDone, onCancel, onSessionLost, pollIntervalMs }: CreateAccessProps) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const abort = useRef<AbortController | null>(null);
@@ -50,6 +52,11 @@ export function CreateAccess({ session, openUrl, onDone, onCancel, pollIntervalM
   const [otherSecret, setOtherSecret] = useState("");
   const [phase, setPhase] = useState<Phase>({ name: "form" });
   const { client } = session;
+  // Read through a ref so a new callback from the parent does not reload the zones.
+  const onSessionLostRef = useRef(onSessionLost);
+  useEffect(() => {
+    onSessionLostRef.current = onSessionLost;
+  });
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -60,7 +67,16 @@ export function CreateAccess({ session, openUrl, onDone, onCancel, pollIntervalM
     let current = true;
     client.listZones().then(
       (names) => current && setZones(names.toSorted()),
-      (error: unknown) => current && setZonesError(error),
+      (error: unknown) => {
+        if (!current) {
+          return;
+        }
+        if (isSessionLost(error)) {
+          onSessionLostRef.current();
+        } else {
+          setZonesError(error);
+        }
+      },
     );
     return () => {
       current = false;

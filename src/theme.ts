@@ -6,8 +6,25 @@ export type ThemeChoice = "light" | "dark" | "auto";
 const THEME_KEY = "troussovh:theme";
 
 function storedChoice(): ThemeChoice {
-  const stored = globalThis.localStorage.getItem(THEME_KEY);
-  return stored === "light" || stored === "dark" ? stored : "auto";
+  try {
+    const stored = globalThis.localStorage.getItem(THEME_KEY);
+    return stored === "light" || stored === "dark" ? stored : "auto";
+  } catch {
+    // Storage blocked by the browser: follow the system.
+    return "auto";
+  }
+}
+
+function persistChoice(choice: ThemeChoice): void {
+  try {
+    if (choice === "auto") {
+      globalThis.localStorage.removeItem(THEME_KEY);
+    } else {
+      globalThis.localStorage.setItem(THEME_KEY, choice);
+    }
+  } catch {
+    // Storage blocked by the browser: the choice lasts until the page is closed.
+  }
 }
 
 function applyTheme(choice: ThemeChoice): void {
@@ -21,11 +38,7 @@ export function useTheme(): { choice: ThemeChoice; setChoice: (choice: ThemeChoi
   const [choice, setChoice] = useState<ThemeChoice>(storedChoice);
 
   useEffect(() => {
-    if (choice === "auto") {
-      globalThis.localStorage.removeItem(THEME_KEY);
-    } else {
-      globalThis.localStorage.setItem(THEME_KEY, choice);
-    }
+    persistChoice(choice);
     applyTheme(choice);
     if (choice !== "auto") {
       return undefined;

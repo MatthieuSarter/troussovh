@@ -5,7 +5,7 @@ import { OvhApiError } from "../api/client";
 import { sortAccesses, toAccessView, type AccessView } from "../core/accesses";
 import type { AdminSession } from "../session";
 import { AccessTag } from "./AccessTag";
-import { describeError } from "./describe-error";
+import { describeError, isSessionLost } from "./describe-error";
 import { RevokeDialog } from "./RevokeDialog";
 
 export interface AccessListProps {
@@ -38,18 +38,21 @@ async function loadAccesses(session: AdminSession): Promise<AccessView[]> {
   const { client, credential } = session;
   const ids = await client.listCredentialIds();
   const views = await mapWithLimit(ids, MAX_IN_FLIGHT, async (id) => {
-    const [details, application] = await Promise.all([client.getCredential(id), client.getCredentialApplication(id)]);
-    return toAccessView(details, application, credential.credentialId);
+    try {
+      const [details, application] = await Promise.all([client.getCredential(id), client.getCredentialApplication(id)]);
+      return toAccessView(details, application, credential.credentialId);
+    } catch (error) {
+      // Revoked or purged since the id list was read: nothing left to show.
+      if (error instanceof OvhApiError && error.status === 404) {
+        return null;
+      }
+      throw error;
+    }
   });
-  return sortAccesses(views);
+  return sortAccesses(views.filter((view) => view !== null));
 }
 
 type State = { name: "loading" } | { name: "loaded"; accesses: AccessView[] } | { name: "failed"; error: unknown };
-
-/** An admin key OVH no longer accepts: the session is over, not a failure to show. */
-function isSessionLost(error: unknown): boolean {
-  return error instanceof OvhApiError && error.kind === "invalidCredential";
-}
 
 /** The account's API accesses as a grid of key tags, ending with the "new access" tag. */
 export function AccessList({ session, onSessionLost, onCreate, refreshToken }: AccessListProps) {

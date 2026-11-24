@@ -54,7 +54,7 @@ export function SessionScreen({ region, fetchFn, openUrl, notice, onOpened, poll
       } else {
         clearApp();
         // Kept for this tab only, like the admin key, so a reload does not end the session.
-        saveApp(app, globalThis.sessionStorage);
+        saveApp(app, "session");
       }
       saveAdminKey(request.consumerKey);
       onOpened({ client: admin, credential });

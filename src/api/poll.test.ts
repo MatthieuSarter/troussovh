@@ -78,12 +78,24 @@ describe("waitForValidation", () => {
     ).rejects.toMatchObject({ reason: "cancelled" });
   });
 
-  test("rethrows other API errors", async () => {
+  test("keeps waiting through network failures and server errors", async () => {
+    const result = await waitForValidation(
+      clientAnswering([
+        { error: new TypeError("Failed to fetch") },
+        { status: 503, json: { message: "Service unavailable" } },
+        credential("validated"),
+      ]),
+      fakeClock(),
+    );
+    expect(result.credentialId).toBe(42);
+  });
+
+  test("rethrows client errors", async () => {
     const error = await waitForValidation(
-      clientAnswering([{ status: 500, json: { message: "boom" } }]),
+      clientAnswering([{ status: 400, json: { message: "bad request" } }]),
       fakeClock(),
     ).catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(OvhApiError);
-    expect(error).toMatchObject({ status: 500 });
+    expect(error).toMatchObject({ status: 400 });
   });
 });

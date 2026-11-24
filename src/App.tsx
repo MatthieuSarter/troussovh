@@ -21,7 +21,7 @@ function openInNewTab(url: string): void {
 /** The admin key and application keys of a session to resume after a reload, if any. */
 function pendingRestore(): (StoredApp & { consumerKey: string }) | null {
   const consumerKey = loadAdminKey();
-  const app = loadApp() ?? loadApp(globalThis.sessionStorage);
+  const app = loadApp() ?? loadApp("session");
   return consumerKey === null || app === null ? null : { ...app, consumerKey };
 }
 
@@ -30,7 +30,7 @@ const defaultFetch: typeof fetch = (input, init) => globalThis.fetch(input, init
 /** Forget the admin session of this tab (its key, and the application keys kept for this tab only). */
 function forgetSession(): void {
   clearAdminKey();
-  clearApp(globalThis.sessionStorage);
+  clearApp("session");
 }
 
 /** Application root: the session screen until an admin session is open, then the access screens. */
@@ -116,6 +116,7 @@ export function App({ fetchFn = defaultFetch, openUrl = openInNewTab }: AppProps
                   setRefreshToken((token) => token + 1);
                 }}
                 onCancel={() => setCreating(false)}
+                onSessionLost={sessionLost}
               />
             )}
           </>

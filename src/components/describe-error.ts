@@ -13,3 +13,8 @@ export function describeError(error: unknown, t: TFunction): string {
   }
   return t("errors.unknown", { message: error instanceof Error ? error.message : String(error) });
 }
+
+/** An admin key OVH no longer accepts (expired, revoked elsewhere): the session is over, not a failure to show. */
+export function isSessionLost(error: unknown): boolean {
+  return error instanceof OvhApiError && error.kind === "invalidCredential";
+}

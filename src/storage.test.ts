@@ -68,3 +68,41 @@ describe("region", () => {
     expect(loadRegion()).toBe("eu");
   });
 });
+
+describe("blocked storage", () => {
+  // Browsers that block site data throw on every storage access.
+  const blocked = {
+    getItem: () => {
+      throw new DOMException("denied", "SecurityError");
+    },
+    setItem: () => {
+      throw new DOMException("denied", "SecurityError");
+    },
+    removeItem: () => {
+      throw new DOMException("denied", "SecurityError");
+    },
+  } as unknown as Storage;
+
+  test("reads fall back to defaults", () => {
+    expect(loadApp(blocked)).toBeNull();
+    expect(loadRegion(blocked)).toBe("eu");
+    expect(loadAdminKey(blocked)).toBeNull();
+  });
+
+  test("writes are skipped", () => {
+    expect(() => saveApp({ applicationKey: "AK", applicationSecret: "AS" }, blocked)).not.toThrow();
+    expect(() => saveRegion("ca", blocked)).not.toThrow();
+    expect(() => saveAdminKey("CK", blocked)).not.toThrow();
+    expect(() => clearApp(blocked)).not.toThrow();
+    expect(() => clearAdminKey(blocked)).not.toThrow();
+  });
+});
+
+test("the session storage can be named", () => {
+  sessionStorage.clear();
+  saveApp({ applicationKey: "AK", applicationSecret: "AS" }, "session");
+  expect(loadApp("session")).toEqual({ applicationKey: "AK", applicationSecret: "AS" });
+  expect(localStorage.getItem("troussovh:app")).toBeNull();
+  clearApp("session");
+  expect(loadApp("session")).toBeNull();
+});
