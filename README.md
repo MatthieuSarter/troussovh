@@ -15,6 +15,8 @@ Let's Encrypt certificates for domains hosted at OVH (DNS-01 challenge, `certbot
 It is one standalone HTML file: no server, no installation. The page talks to the OVH API directly from your browser
 and loads nothing from anywhere else.
 
+![The API accesses of an OVH account, shown as key tags with their status, allowed IPs and dates](docs/images/api-accesses.png)
+
 ## 🤖 AI Usage Disclaimer
 
 This project was built entirely via "vibe coding" using **Claude Opus 5.5**.
