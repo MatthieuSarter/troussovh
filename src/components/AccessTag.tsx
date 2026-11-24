@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import type { AccessView } from "../core/accesses";
 import { formatDate } from "./format-date";
+import { formatRules } from "./format-rules";
 
 export interface AccessTagProps {
   access: AccessView;
@@ -53,7 +54,7 @@ export function AccessTag({ access, onRevoke }: AccessTagProps) {
               : t("list.application", { name: access.applicationName, key: access.applicationKey })}
           </div>
           <div>{t("list.rules")}</div>
-          <pre className="rules">{access.rules.map((rule) => `${rule.method.padEnd(6)} ${rule.path}`).join("\n")}</pre>
+          <pre className="rules">{formatRules(access.rules)}</pre>
         </div>
       )}
       <div className="actions">

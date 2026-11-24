@@ -149,6 +149,23 @@ describe("errors", () => {
   });
 });
 
+test("exposes its region and application keys", () => {
+  const { ovh } = client({});
+  expect(ovh.region).toBe(REGIONS.eu);
+  expect(ovh.applicationKey).toBe("AK");
+  expect(ovh.applicationSecret).toBe("secret");
+});
+
+test("withApplication switches application and drops the consumer key", async () => {
+  const { ovh, requests } = client({ "POST /auth/credential": { json: {} } });
+  const other = ovh.withApplication("otherAK", "otherAS");
+  expect(other.applicationKey).toBe("otherAK");
+  expect(other.applicationSecret).toBe("otherAS");
+  await expect(other.listZones()).rejects.toThrow("consumer key");
+  await other.requestCredential([]);
+  expect(requests.at(-1)?.headers["x-ovh-application"]).toBe("otherAK");
+});
+
 test("withConsumerKey keeps the rest of the configuration", async () => {
   const { ovh, requests } = client({ "GET /auth/currentCredential": { json: credential } });
   await ovh.withConsumerKey("other").currentCredential();

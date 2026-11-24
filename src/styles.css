@@ -197,10 +197,23 @@ select {
   gap: 8px;
   align-items: center;
   font-weight: 400;
+  margin: 6px 0;
 }
 
 .check input {
   width: auto;
+}
+
+fieldset.plain {
+  border: 0;
+  padding: 0;
+  margin: 14px 0 0;
+}
+
+fieldset.plain legend {
+  font-weight: 600;
+  margin-bottom: 4px;
+  padding: 0;
 }
 
 .hint {

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { OvhClient } from "./api/client";
 import { AccessList } from "./components/AccessList";
+import { CreateAccess } from "./components/CreateAccess";
 import { Header } from "./components/Header";
 import { SessionScreen } from "./components/SessionScreen";
 import { REGIONS, type RegionId } from "./core/regions";
@@ -39,6 +40,8 @@ export function App({ fetchFn = defaultFetch, openUrl = openInNewTab }: AppProps
   const [pending] = useState(pendingRestore);
   const [restoring, setRestoring] = useState(pending !== null);
   const [notice, setNotice] = useState<"expired" | undefined>();
+  const [creating, setCreating] = useState(false);
+  const [refreshToken, setRefreshToken] = useState(0);
   const region = REGIONS[regionId];
 
   // Resume the session of this tab after a reload, if its key is still valid. Runs once: the region can only change
@@ -62,6 +65,7 @@ export function App({ fetchFn = defaultFetch, openUrl = openInNewTab }: AppProps
 
   function sessionLost() {
     forgetSession();
+    setCreating(false);
     setSession(null);
     setNotice("expired");
   }
@@ -96,7 +100,25 @@ export function App({ fetchFn = defaultFetch, openUrl = openInNewTab }: AppProps
             }}
           />
         ) : (
-          <AccessList session={session} onSessionLost={sessionLost} onCreate={() => undefined} refreshToken={0} />
+          <>
+            <AccessList
+              session={session}
+              onSessionLost={sessionLost}
+              onCreate={() => setCreating(true)}
+              refreshToken={refreshToken}
+            />
+            {creating && (
+              <CreateAccess
+                session={session}
+                openUrl={openUrl}
+                onDone={() => {
+                  setCreating(false);
+                  setRefreshToken((token) => token + 1);
+                }}
+                onCancel={() => setCreating(false)}
+              />
+            )}
+          </>
         )}
       </main>
     </div>

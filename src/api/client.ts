@@ -37,9 +37,27 @@ export class OvhClient {
     this.options = options;
   }
 
+  get region(): Region {
+    return this.options.region;
+  }
+
+  get applicationKey(): string {
+    return this.options.applicationKey;
+  }
+
+  get applicationSecret(): string {
+    return this.options.applicationSecret;
+  }
+
   /** The same client signing with another consumer key. */
   withConsumerKey(consumerKey: string): OvhClient {
     return new OvhClient({ ...this.options, consumerKey });
+  }
+
+  /** The same region and transport for another application, without a consumer key yet. */
+  withApplication(applicationKey: string, applicationSecret: string): OvhClient {
+    const { consumerKey: _dropped, ...rest } = this.options;
+    return new OvhClient({ ...rest, applicationKey, applicationSecret });
   }
 
   /** Ask for a new consumer key with these rights; the user then validates it at `validationUrl`. Unsigned. */
