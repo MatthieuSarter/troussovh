@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { OvhClient } from "./api/client";
 import { AccessList } from "./components/AccessList";
+import { ApplicationList } from "./components/ApplicationList";
 import { CreateAccess } from "./components/CreateAccess";
 import { isSessionLost } from "./components/describe-error";
 import { Header } from "./components/Header";
@@ -46,6 +48,7 @@ function forgetSession(): void {
 
 /** Application root: the session screen until an admin session is open, then the access screens. */
 export function App({ fetchFn = defaultFetch, openUrl = openInNewTab }: AppProps) {
+  const { t } = useTranslation();
   const [regionId, setRegionId] = useState<RegionId>(() => {
     // The single application remembered by earlier versions joins the keyring before anything reads it.
     migrateLegacyApp(loadRegion());
@@ -58,6 +61,9 @@ export function App({ fetchFn = defaultFetch, openUrl = openInNewTab }: AppProps
   const [creating, setCreating] = useState(false);
   const [validating, setValidating] = useState(false);
   const [refreshToken, setRefreshToken] = useState(0);
+  const [tab, setTab] = useState<"accesses" | "applications">("accesses");
+  const [accessCount, setAccessCount] = useState<number | null>(null);
+  const [applicationCount, setApplicationCount] = useState<number | null>(null);
   const region = REGIONS[regionId];
 
   // Resume the session of this tab after a reload, if its key is still valid. Runs once: the region can only change
@@ -120,12 +126,32 @@ export function App({ fetchFn = defaultFetch, openUrl = openInNewTab }: AppProps
   } else if (session !== null) {
     content = (
       <>
-        <AccessList
-          session={session}
-          onSessionLost={sessionLost}
-          onCreate={() => setCreating(true)}
-          refreshToken={refreshToken}
-        />
+        <nav className="tabs" aria-label={t("tabs.label")}>
+          <button type="button" aria-pressed={tab === "accesses"} onClick={() => setTab("accesses")}>
+            {t("tabs.accesses", { count: accessCount ?? 0 })}
+          </button>
+          <button type="button" aria-pressed={tab === "applications"} onClick={() => setTab("applications")}>
+            {t("tabs.applications", { count: applicationCount ?? 0 })}
+          </button>
+        </nav>
+        {/* Both stay mounted so both counts are right from the start. */}
+        <div hidden={tab !== "accesses"}>
+          <AccessList
+            session={session}
+            onSessionLost={sessionLost}
+            onCreate={() => setCreating(true)}
+            refreshToken={refreshToken}
+            onCount={setAccessCount}
+          />
+        </div>
+        <div hidden={tab !== "applications"}>
+          <ApplicationList
+            session={session}
+            onSessionLost={sessionLost}
+            onDeleted={() => setRefreshToken((token) => token + 1)}
+            onCount={setApplicationCount}
+          />
+        </div>
         {creating && (
           <CreateAccess
             session={session}

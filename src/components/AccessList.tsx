@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { OvhApiError } from "../api/client";
+import { mapWithLimit } from "../api/map-with-limit";
 import { sortAccesses, toAccessView, type AccessView } from "../core/accesses";
 import type { AdminSession } from "../session";
 import { AccessTag } from "./AccessTag";
@@ -15,27 +16,12 @@ export interface AccessListProps {
   onCreate: () => void;
   /** Bump it to reload the list (e.g. after creating an access). */
   refreshToken: number;
+  /** Told how many accesses the list shows. */
+  onCount?: (count: number) => void;
 }
 
 /** Concurrent detail requests: enough to be quick, few enough not to hammer the API. */
 const MAX_IN_FLIGHT = 5;
-
-/** Apply `task` to every item with at most `limit` running at once, keeping the input order. */
-async function mapWithLimit<T, R>(items: readonly T[], limit: number, task: (item: T) => Promise<R>): Promise<R[]> {
-  const results: R[] = Array.from({ length: items.length });
-  let next = 0;
-  // Each worker takes the next item once its previous one is done.
-  async function worker(): Promise<void> {
-    if (next >= items.length) {
-      return;
-    }
-    const index = next++;
-    results[index] = await task(items[index] as T);
-    return worker();
-  }
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
-  return results;
-}
 
 async function loadAccesses(session: AdminSession): Promise<AccessView[]> {
   const { client, credential } = session;
@@ -58,15 +44,17 @@ async function loadAccesses(session: AdminSession): Promise<AccessView[]> {
 type State = { name: "loading" } | { name: "loaded"; accesses: AccessView[] } | { name: "failed"; error: unknown };
 
 /** The account's API accesses as a grid of key tags, ending with the "new access" tag. */
-export function AccessList({ session, onSessionLost, onCreate, refreshToken }: AccessListProps) {
+export function AccessList({ session, onSessionLost, onCreate, refreshToken, onCount }: AccessListProps) {
   const { t } = useTranslation();
   const [state, setState] = useState<State>({ name: "loading" });
   const [revoking, setRevoking] = useState<AccessView | null>(null);
   const [revokeError, setRevokeError] = useState<unknown>(null);
   // Read through a ref so a new callback from the parent does not reload the list.
   const onSessionLostRef = useRef(onSessionLost);
+  const onCountRef = useRef(onCount);
   useEffect(() => {
     onSessionLostRef.current = onSessionLost;
+    onCountRef.current = onCount;
   });
 
   useEffect(() => {
@@ -88,6 +76,13 @@ export function AccessList({ session, onSessionLost, onCreate, refreshToken }: A
       current = false;
     };
   }, [session, refreshToken]);
+
+  const count = state.name === "loaded" ? state.accesses.length : null;
+  useEffect(() => {
+    if (count !== null) {
+      onCountRef.current?.(count);
+    }
+  }, [count]);
 
   async function revoke(access: AccessView) {
     setRevoking(null);
@@ -131,7 +126,7 @@ export function AccessList({ session, onSessionLost, onCreate, refreshToken }: A
   }
   return (
     <section>
-      <h2>{t("list.title", { count: state.accesses.length })}</h2>
+      <h2 className="visually-hidden">{t("list.title", { count: state.accesses.length })}</h2>
       {revokeError !== null && (
         <p className="error" role="alert">
           {describeError(revokeError, t)}

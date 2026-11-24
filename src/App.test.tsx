@@ -113,3 +113,21 @@ test("migrates the application remembered by an earlier version into the keyring
     { applicationKey: "AK", applicationSecret: "AS", label: "", region: "eu" },
   ]);
 });
+
+test("switches between the accesses and the applications, with both counts", async () => {
+  const user = userEvent.setup();
+  renderApp({
+    "GET /auth/currentCredential": { json: session },
+    "GET /me/api/credential": { json: [] },
+    "GET /me/api/application": { json: [10] },
+    "GET /me/api/application/10": {
+      json: { applicationId: 10, applicationKey: "AK", name: "troussovh", description: "", status: "active" },
+    },
+  });
+  const accessesTab = await screen.findByRole("button", { name: "API accesses (0)" });
+  const applicationsTab = await screen.findByRole("button", { name: "Applications (1)" });
+  expect(accessesTab).toHaveAttribute("aria-pressed", "true");
+  await user.click(applicationsTab);
+  expect(applicationsTab).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("article", { name: "troussovh" })).toBeVisible();
+});

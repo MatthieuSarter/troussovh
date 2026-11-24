@@ -129,7 +129,8 @@
   },
   "tabs": {
     "accesses": "API accesses ({{count}})",
-    "applications": "Applications ({{count}})"
+    "applications": "Applications ({{count}})",
+    "label": "Views"
   },
   "apps": {
     "title": "Applications ({{count}})",

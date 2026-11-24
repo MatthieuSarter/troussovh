@@ -1,0 +1,51 @@
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import type { ApplicationView } from "../core/keyring";
+import type { AdminSession } from "../session";
+
+export interface DeleteApplicationDialogProps {
+  session: AdminSession;
+  application: ApplicationView & { applicationId: number };
+  onConfirm: () => void;
+  onCancel: () => void;
+}
+
+/** Modal confirmation before deleting an application at OVH, with the number of accesses that will stop working. */
+export function DeleteApplicationDialog({ session, application, onConfirm, onCancel }: DeleteApplicationDialogProps) {
+  const { t } = useTranslation();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [dependents, setDependents] = useState<number | null>(null);
+
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+
+  useEffect(() => {
+    let current = true;
+    session.client.listCredentialIds(application.applicationId).then(
+      (ids) => current && setDependents(ids.length),
+      // The count is informative only: the deletion stays possible without it.
+      () => undefined,
+    );
+    return () => {
+      current = false;
+    };
+  }, [session, application.applicationId]);
+
+  return (
+    <dialog ref={dialog} aria-labelledby="delete-app-title" onCancel={onCancel}>
+      <h2 id="delete-app-title">{t("apps.deleteTitle")}</h2>
+      <p>{t("apps.deleteMessage", { name: application.title })}</p>
+      <p className="warn">{dependents === null ? t("apps.counting") : t("apps.dependents", { count: dependents })}</p>
+      <div className="actions">
+        <button type="button" className="btn danger" onClick={onConfirm}>
+          {t("apps.deleteAtOvh")}
+        </button>
+        <button type="button" className="btn" onClick={onCancel} autoFocus>
+          {t("apps.cancel")}
+        </button>
+      </div>
+    </dialog>
+  );
+}
