@@ -27,5 +27,5 @@ Unit tests sit next to the code (`*.test.ts(x)`). API and UI tests use `src/test
 ## Releases
 
 Versions and the changelog come from python-semantic-release, driven by Conventional Commits. On `main`, the CI
-(`.forgejo/workflows/release.yaml`) lints and tests, scans with SonarQube, cuts a release, mirrors the repository to
-GitHub and GitLab, then builds `troussovh.html` and attaches it to the Forgejo, GitHub and GitLab releases.
+(`.forgejo/workflows/release.yaml`) lints and tests, scans with SonarQube, cuts a release, mirrors the repository and
+its releases to GitHub and GitLab, then builds `troussovh.html` and attaches it to the Forgejo, GitHub and GitLab releases.
