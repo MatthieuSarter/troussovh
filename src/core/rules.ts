@@ -1,11 +1,13 @@
 import type { AccessRule } from "./types";
 
-/** Rights of TroussOVH's own admin consumer key: list, inspect and revoke credentials, list DNS zones. */
+/** Rights of TroussOVH's own admin consumer key: manage credentials and applications, list DNS zones. */
 export const ADMIN_RULES: readonly AccessRule[] = [
   { method: "GET", path: "/me/api/credential" },
   { method: "GET", path: "/me/api/credential/*" },
   { method: "DELETE", path: "/me/api/credential/*" },
+  { method: "GET", path: "/me/api/application" },
   { method: "GET", path: "/me/api/application/*" },
+  { method: "DELETE", path: "/me/api/application/*" },
   { method: "GET", path: "/domain/zone" },
   { method: "GET", path: "/auth/currentCredential" },
 ];

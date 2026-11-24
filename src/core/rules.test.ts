@@ -47,7 +47,9 @@ test("ADMIN_RULES grants only what TroussOVH needs", () => {
     { method: "GET", path: "/me/api/credential" },
     { method: "GET", path: "/me/api/credential/*" },
     { method: "DELETE", path: "/me/api/credential/*" },
+    { method: "GET", path: "/me/api/application" },
     { method: "GET", path: "/me/api/application/*" },
+    { method: "DELETE", path: "/me/api/application/*" },
     { method: "GET", path: "/domain/zone" },
     { method: "GET", path: "/auth/currentCredential" },
   ]);

@@ -198,6 +198,37 @@ describe("errors", () => {
   });
 });
 
+describe("applications", () => {
+  const application = { applicationId: 10, applicationKey: "AK", name: "app", description: "", status: "active" };
+
+  test("lists, reads and deletes applications", async () => {
+    const { ovh, requests } = client({
+      "GET /me/api/application": { json: [10, 11] },
+      "GET /me/api/application/10": { json: application },
+      "DELETE /me/api/application/10": { json: null },
+    });
+    expect(await ovh.listApplicationIds()).toEqual([10, 11]);
+    expect(await ovh.getApplication(10)).toEqual(application);
+    await ovh.deleteApplication(10);
+    expect(requests.at(-1)).toMatchObject({ method: "DELETE", url: `${API}/me/api/application/10` });
+  });
+
+  test("lists the credentials of one application, signing the query string", async () => {
+    const { ovh, requests } = client({ "GET /me/api/credential?applicationId=7": { json: [1, 2] } });
+    expect(await ovh.listCredentialIds(7)).toEqual([1, 2]);
+    const call = requests.find((request) => request.url.endsWith("?applicationId=7"));
+    const payload = signaturePayload({
+      appSecret: "secret",
+      consumerKey: "consumer",
+      method: "GET",
+      url: `${API}/me/api/credential?applicationId=7`,
+      body: "",
+      timestamp: NOW,
+    });
+    expect(call?.headers["x-ovh-signature"]).toBe(formatSignature(await sha1Hex(payload)));
+  });
+});
+
 test("exposes its region and application keys", () => {
   const { ovh } = client({});
   expect(ovh.region).toBe(REGIONS.eu);

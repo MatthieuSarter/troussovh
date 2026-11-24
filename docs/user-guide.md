@@ -20,13 +20,16 @@ Enter the AK and AS, then **Open a session at OVH**. TroussOVH asks OVH for an _
 validation page: log in there and validate. Pick a **short validity** (1 hour is plenty). The page detects the
 validation on its own.
 
-The admin key can only list, read and revoke API credentials and list your DNS zones:
+The admin key can only list, read and revoke API credentials, list, read and delete applications, and list your DNS
+zones:
 
 ```text
 GET    /me/api/credential
 GET    /me/api/credential/*
 DELETE /me/api/credential/*
+GET    /me/api/application
 GET    /me/api/application/*
+DELETE /me/api/application/*
 GET    /domain/zone
 GET    /auth/currentCredential
 ```

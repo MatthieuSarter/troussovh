@@ -91,8 +91,23 @@ export class OvhClient {
     return (await this.signed("GET", "/auth/currentCredential")) as Credential;
   }
 
-  async listCredentialIds(): Promise<number[]> {
-    return (await this.signed("GET", "/me/api/credential")) as number[];
+  /** Ids of the account's credentials, or of one application's only. */
+  async listCredentialIds(applicationId?: number): Promise<number[]> {
+    const query = applicationId === undefined ? "" : `?applicationId=${applicationId}`;
+    return (await this.signed("GET", `/me/api/credential${query}`)) as number[];
+  }
+
+  async listApplicationIds(): Promise<number[]> {
+    return (await this.signed("GET", "/me/api/application")) as number[];
+  }
+
+  async getApplication(id: number): Promise<Application> {
+    return (await this.signed("GET", `/me/api/application/${id}`)) as Application;
+  }
+
+  /** Delete an application at OVH, which also revokes every consumer key it signs. */
+  async deleteApplication(id: number): Promise<void> {
+    await this.signed("DELETE", `/me/api/application/${id}`);
   }
 
   async getCredential(id: number): Promise<Credential> {
