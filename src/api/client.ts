@@ -1,0 +1,170 @@
+import { classifyApiError, type ApiErrorKind } from "../core/errors";
+import type { Region } from "../core/regions";
+import { formatSignature, signaturePayload } from "../core/signature";
+import type { AccessRule, Application, Credential, CredentialRequest, HttpMethod } from "../core/types";
+import { sha1Hex } from "./crypto";
+
+/** A failed OVH API call: HTTP status (null when no answer came back), OVH's message and its classification. */
+export class OvhApiError extends Error {
+  readonly status: number | null;
+  readonly kind: ApiErrorKind;
+
+  constructor(status: number | null, message: string) {
+    super(message);
+    this.name = "OvhApiError";
+    this.status = status;
+    this.kind = classifyApiError(status, message);
+  }
+}
+
+export interface OvhClientOptions {
+  region: Region;
+  applicationKey: string;
+  applicationSecret: string;
+  /** Needed for every call but `requestCredential`. */
+  consumerKey?: string;
+  fetchFn?: typeof fetch;
+  /** Local clock, in Unix seconds. */
+  nowSeconds?: () => number;
+}
+
+/** Minimal OVH API client: the calls TroussOVH makes, signed with the application secret and a consumer key. */
+export class OvhClient {
+  private readonly options: OvhClientOptions;
+  private timeDelta: Promise<number> | null = null;
+
+  constructor(options: OvhClientOptions) {
+    this.options = options;
+  }
+
+  /** The same client signing with another consumer key. */
+  withConsumerKey(consumerKey: string): OvhClient {
+    return new OvhClient({ ...this.options, consumerKey });
+  }
+
+  /** Ask for a new consumer key with these rights; the user then validates it at `validationUrl`. Unsigned. */
+  async requestCredential(
+    rules: readonly AccessRule[],
+    allowedIps: readonly string[] = [],
+  ): Promise<CredentialRequest> {
+    const body = JSON.stringify(
+      allowedIps.length > 0 ? { accessRules: rules, allowedIPs: allowedIps } : { accessRules: rules },
+    );
+    return (await this.send("POST", "/auth/credential", body, {
+      "X-Ovh-Application": this.options.applicationKey,
+      "Content-Type": "application/json",
+    })) as CredentialRequest;
+  }
+
+  /** The credential of the consumer key this client signs with; fails (403) while the key is not validated. */
+  async currentCredential(): Promise<Credential> {
+    return (await this.signed("GET", "/auth/currentCredential")) as Credential;
+  }
+
+  async listCredentialIds(): Promise<number[]> {
+    return (await this.signed("GET", "/me/api/credential")) as number[];
+  }
+
+  async getCredential(id: number): Promise<Credential> {
+    return (await this.signed("GET", `/me/api/credential/${id}`)) as Credential;
+  }
+
+  /** The application a credential belongs to, or null when it no longer exists. */
+  async getCredentialApplication(id: number): Promise<Application | null> {
+    try {
+      return (await this.signed("GET", `/me/api/credential/${id}/application`)) as Application;
+    } catch (error) {
+      if (error instanceof OvhApiError && error.status === 404) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  async deleteCredential(id: number): Promise<void> {
+    await this.signed("DELETE", `/me/api/credential/${id}`);
+  }
+
+  /** Names of the account's DNS zones. */
+  async listZones(): Promise<string[]> {
+    return (await this.signed("GET", "/domain/zone")) as string[];
+  }
+
+  private async signed(method: HttpMethod, path: string, body = ""): Promise<unknown> {
+    const { consumerKey, applicationKey, applicationSecret, region } = this.options;
+    if (consumerKey === undefined) {
+      throw new Error("This call needs a consumer key");
+    }
+    const timestamp = this.nowSeconds() + (await this.serverTimeDelta());
+    const payload = signaturePayload({
+      appSecret: applicationSecret,
+      consumerKey,
+      method,
+      url: region.apiBase + path,
+      body,
+      timestamp,
+    });
+    const headers: Record<string, string> = {
+      "X-Ovh-Application": applicationKey,
+      "X-Ovh-Consumer": consumerKey,
+      "X-Ovh-Timestamp": String(timestamp),
+      "X-Ovh-Signature": formatSignature(await sha1Hex(payload)),
+    };
+    if (body !== "") {
+      headers["Content-Type"] = "application/json";
+    }
+    return this.send(method, path, body, headers);
+  }
+
+  /** Seconds to add to the local clock to match OVH's, read once per client (signatures expire quickly). */
+  private serverTimeDelta(): Promise<number> {
+    this.timeDelta ??= this.send("GET", "/auth/time", "", {}).then(
+      (serverTime) => (serverTime as number) - this.nowSeconds(),
+    );
+    return this.timeDelta;
+  }
+
+  private nowSeconds(): number {
+    return this.options.nowSeconds?.() ?? Math.floor(Date.now() / 1000);
+  }
+
+  private async send(
+    method: HttpMethod,
+    path: string,
+    body: string,
+    headers: Record<string, string>,
+  ): Promise<unknown> {
+    const fetchFn = this.options.fetchFn ?? globalThis.fetch.bind(globalThis);
+    let response: Response;
+    try {
+      response = await fetchFn(this.options.region.apiBase + path, {
+        method,
+        headers,
+        ...(body === "" ? {} : { body }),
+      });
+    } catch (error) {
+      throw new OvhApiError(null, error instanceof Error ? error.message : String(error));
+    }
+    const text = await response.text();
+    const json: unknown = parseJson(text);
+    if (!response.ok) {
+      const message =
+        typeof json === "object" && json !== null && "message" in json && typeof json.message === "string"
+          ? json.message
+          : `HTTP ${response.status}`;
+      throw new OvhApiError(response.status, message);
+    }
+    return json;
+  }
+}
+
+function parseJson(text: string): unknown {
+  if (text === "") {
+    return null;
+  }
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return null;
+  }
+}
