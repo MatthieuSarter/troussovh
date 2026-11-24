@@ -26,12 +26,24 @@ export interface OvhClientOptions {
   fetchFn?: typeof fetch;
   /** Local clock, in Unix seconds. */
   nowSeconds?: () => number;
+  /** A clock the OS never adjusts (seconds from any origin), to notice when the local clock jumps. */
+  monotonicSeconds?: () => number;
+}
+
+/** How far the local clock may drift from the monotonic one before the server time is read again. */
+const CLOCK_JUMP_SECONDS = 5;
+
+/** The server time delta and the clocks when it was read. */
+interface TimeSync {
+  delta: Promise<number>;
+  wallAtSync: number;
+  monotonicAtSync: number;
 }
 
 /** Minimal OVH API client: the calls TroussOVH makes, signed with the application secret and a consumer key. */
 export class OvhClient {
   private readonly options: OvhClientOptions;
-  private timeDelta: Promise<number> | null = null;
+  private timeSync: TimeSync | null = null;
 
   constructor(options: OvhClientOptions) {
     this.options = options;
@@ -134,16 +146,29 @@ export class OvhClient {
     return this.send(method, path, body, headers);
   }
 
-  /** Seconds to add to the local clock to match OVH's, read once per client (signatures expire quickly). */
+  /**
+   * Seconds to add to the local clock to match OVH's (signatures expire quickly). Read once, and again whenever the
+   * local clock has jumped since (e.g. corrected by the OS after a sleep).
+   */
   private serverTimeDelta(): Promise<number> {
-    this.timeDelta ??= this.send("GET", "/auth/time", "", {}).then(
-      (serverTime) => (serverTime as number) - this.nowSeconds(),
-    );
-    return this.timeDelta;
+    const wall = this.nowSeconds();
+    const monotonic = this.monotonicSeconds();
+    const sync = this.timeSync;
+    const drift = sync === null ? 0 : wall - sync.wallAtSync - (monotonic - sync.monotonicAtSync);
+    if (sync === null || Math.abs(drift) > CLOCK_JUMP_SECONDS) {
+      const delta = this.send("GET", "/auth/time", "", {}).then((serverTime) => (serverTime as number) - wall);
+      this.timeSync = { delta, wallAtSync: wall, monotonicAtSync: monotonic };
+      return delta;
+    }
+    return sync.delta;
   }
 
   private nowSeconds(): number {
     return this.options.nowSeconds?.() ?? Math.floor(Date.now() / 1000);
+  }
+
+  private monotonicSeconds(): number {
+    return this.options.monotonicSeconds?.() ?? globalThis.performance.now() / 1000;
   }
 
   private async send(

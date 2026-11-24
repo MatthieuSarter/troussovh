@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 
 import i18n from "./i18n";
@@ -47,10 +48,42 @@ test("resumes the session of this tab after a reload", async () => {
   expect(screen.getByRole("button", { name: "Close the session" })).toBeInTheDocument();
 });
 
-test("forgets a session whose key is no longer valid", async () => {
+test("forgets a session whose key is no longer valid, and says so", async () => {
   renderApp({ "GET /auth/currentCredential": notValid });
-  expect(await screen.findByRole("button", { name: "Open a session at OVH" })).toBeInTheDocument();
+  expect(await screen.findByText(/admin session has ended/)).toBeInTheDocument();
   expect(sessionStorage.getItem("troussovh:admin-ck")).toBeNull();
+});
+
+test("keeps the key when the API cannot be reached on reload", async () => {
+  renderApp({ "GET /auth/currentCredential": { error: new TypeError("Failed to fetch") } });
+  expect(await screen.findByRole("button", { name: "Open a session at OVH" })).toBeInTheDocument();
+  expect(sessionStorage.getItem("troussovh:admin-ck")).toBe("adminCK");
+});
+
+test("resumes with this tab's application keys, not another tab's", async () => {
+  localStorage.setItem("troussovh:app", JSON.stringify({ applicationKey: "otherAK", applicationSecret: "otherAS" }));
+  sessionStorage.setItem("troussovh:app", JSON.stringify({ applicationKey: "AK", applicationSecret: "AS" }));
+  const fake = renderApp({ "GET /auth/currentCredential": { json: session }, "GET /me/api/credential": { json: [] } });
+  expect(await screen.findByText("API accesses (0)")).toBeInTheDocument();
+  const resume = fake.requests.find((request) => request.url.endsWith("/auth/currentCredential"));
+  expect(resume?.headers["x-ovh-application"]).toBe("AK");
+});
+
+test("the region cannot change while the admin key awaits validation", async () => {
+  sessionStorage.clear();
+  const user = userEvent.setup();
+  renderApp({
+    "POST /auth/credential": {
+      json: { consumerKey: "adminCK", validationUrl: "https://example.test/validate", state: "pendingValidation" },
+    },
+    "GET /auth/currentCredential": notValid,
+  });
+  const region = await screen.findByRole("combobox", { name: "Region" });
+  expect(region).toBeEnabled();
+  await user.click(screen.getByRole("button", { name: "Open a session at OVH" }));
+  await waitFor(() => expect(region).toBeDisabled());
+  await user.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(region).toBeEnabled();
 });
 
 test("a key rejected mid-session returns to the session screen with a notice", async () => {

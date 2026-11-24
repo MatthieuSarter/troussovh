@@ -18,12 +18,22 @@ export interface SessionScreenProps {
   onOpened: (session: AdminSession) => void;
   /** Validation polling interval (tests shorten it). */
   pollIntervalMs?: number;
+  /** Told whether an admin key is awaiting validation (the region must not change meanwhile). */
+  onWaitingChange?: (waiting: boolean) => void;
 }
 
 type Phase = { name: "form"; error?: string } | { name: "waiting"; validationUrl: string };
 
 /** First screen: enter the application keys, then validate an admin consumer key on the OVH page. */
-export function SessionScreen({ region, fetchFn, openUrl, notice, onOpened, pollIntervalMs }: SessionScreenProps) {
+export function SessionScreen({
+  region,
+  fetchFn,
+  openUrl,
+  notice,
+  onOpened,
+  pollIntervalMs,
+  onWaitingChange,
+}: SessionScreenProps) {
   const { t } = useTranslation();
   const remembered = loadApp();
   const [applicationKey, setApplicationKey] = useState(remembered?.applicationKey ?? "");
@@ -33,6 +43,12 @@ export function SessionScreen({ region, fetchFn, openUrl, notice, onOpened, poll
   const abort = useRef<AbortController | null>(null);
 
   useEffect(() => () => abort.current?.abort(), []);
+
+  const waiting = phase.name === "waiting";
+  useEffect(() => {
+    onWaitingChange?.(waiting);
+    return () => onWaitingChange?.(false);
+  }, [waiting, onWaitingChange]);
 
   async function open(event: FormEvent) {
     event.preventDefault();
@@ -49,12 +65,13 @@ export function SessionScreen({ region, fetchFn, openUrl, notice, onOpened, poll
         signal: controller.signal,
         ...(pollIntervalMs === undefined ? {} : { intervalMs: pollIntervalMs }),
       });
+      // Always kept for this tab, like the admin key: a reload resumes with these very keys, even if another tab
+      // remembered other ones.
+      saveApp(app, "session");
       if (remember) {
         saveApp(app);
       } else {
         clearApp();
-        // Kept for this tab only, like the admin key, so a reload does not end the session.
-        saveApp(app, "session");
       }
       saveAdminKey(request.consumerKey);
       onOpened({ client: admin, credential });

@@ -13,3 +13,8 @@ test.each([
 ] as const)("classifyApiError(%s, %j) is %s", (status, message, kind) => {
   expect(classifyApiError(status, message)).toBe(kind);
 });
+
+test("only a 403 means the keys were rejected", () => {
+  expect(classifyApiError(400, "Invalid credential format")).toBe("unknown");
+  expect(classifyApiError(400, "This call has not been granted")).toBe("unknown");
+});

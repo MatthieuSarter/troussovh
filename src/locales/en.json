@@ -1,10 +1,18 @@
 {
   "header": {
     "region": "Region",
-    "regions": { "eu": "Europe", "ca": "Canada", "us": "United States" },
+    "regions": {
+      "eu": "Europe",
+      "ca": "Canada",
+      "us": "United States"
+    },
     "language": "Language",
     "theme": "Theme",
-    "themes": { "light": "Light", "dark": "Dark", "auto": "Auto" },
+    "themes": {
+      "light": "Light",
+      "dark": "Dark",
+      "auto": "Auto"
+    },
     "sessionUntil": "Admin session valid until {{time}}",
     "sessionOpen": "Admin session open",
     "closeSession": "Close the session"
@@ -19,7 +27,7 @@
     "remember": "Remember them in this browser (the admin key never is)",
     "open": "Open a session at OVH",
     "shortValidity": "On the OVH page, pick a short validity (1 hour is plenty).",
-    "waiting": "Waiting for your validation on the OVH page…",
+    "waiting": "Waiting for your validation on the OVH page… If the OVH page did not open, use “Reopen the OVH page”.",
     "reopen": "Reopen the OVH page",
     "cancel": "Cancel",
     "expiredNotice": "Your admin session has ended. Open a new one to continue."
@@ -79,7 +87,7 @@
     "waitingStep": "Validation",
     "waitingTitle": "Validate the access on the OVH page",
     "unlimited": "On the OVH page, pick the “Unlimited” validity: otherwise certbot stops working when the key expires.",
-    "waiting": "Waiting for the validation… (this page checks on its own)",
+    "waiting": "Waiting for the validation… (this page checks on its own) If the OVH page did not open, use “Reopen the OVH page”.",
     "reopen": "Reopen the OVH page",
     "backToForm": "Back to the form",
     "resultStep": "Ready",

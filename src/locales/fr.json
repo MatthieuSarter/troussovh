@@ -1,10 +1,18 @@
 {
   "header": {
     "region": "Région",
-    "regions": { "eu": "Europe", "ca": "Canada", "us": "États-Unis" },
+    "regions": {
+      "eu": "Europe",
+      "ca": "Canada",
+      "us": "États-Unis"
+    },
     "language": "Langue",
     "theme": "Thème",
-    "themes": { "light": "Clair", "dark": "Sombre", "auto": "Auto" },
+    "themes": {
+      "light": "Clair",
+      "dark": "Sombre",
+      "auto": "Auto"
+    },
     "sessionUntil": "Session d'admin valide jusqu'à {{time}}",
     "sessionOpen": "Session d'admin ouverte",
     "closeSession": "Fermer la session"
@@ -19,7 +27,7 @@
     "remember": "Les mémoriser dans ce navigateur (la clé d'admin, elle, ne l'est jamais)",
     "open": "Ouvrir une session chez OVH",
     "shortValidity": "Sur la page OVH, choisis une durée courte (1 heure suffit).",
-    "waiting": "En attente de ta validation sur la page OVH…",
+    "waiting": "En attente de ta validation sur la page OVH… Si la page OVH ne s'est pas ouverte, utilise « Rouvrir la page OVH ».",
     "reopen": "Rouvrir la page OVH",
     "cancel": "Annuler",
     "expiredNotice": "Ta session d'admin est terminée. Ouvre-en une nouvelle pour continuer."
@@ -79,7 +87,7 @@
     "waitingStep": "Validation",
     "waitingTitle": "Valide l'accès sur la page OVH",
     "unlimited": "Sur la page OVH, choisis la durée « Illimitée » : sinon certbot cessera de fonctionner à l'expiration de la clé.",
-    "waiting": "En attente de la validation… (la page vérifie toute seule)",
+    "waiting": "En attente de la validation… (la page vérifie toute seule) Si la page OVH ne s'est pas ouverte, utilise « Rouvrir la page OVH ».",
     "reopen": "Rouvrir la page OVH",
     "backToForm": "Retour au formulaire",
     "resultStep": "C'est prêt",

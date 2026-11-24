@@ -99,3 +99,17 @@ describe("waitForValidation", () => {
     expect(error).toMatchObject({ status: 400 });
   });
 });
+
+test("a validation answered after Cancel does not count", async () => {
+  const controller = new AbortController();
+  const client = clientAnswering([credential("validated")]);
+  const original = client.currentCredential.bind(client);
+  client.currentCredential = async () => {
+    const result = await original();
+    controller.abort();
+    return result;
+  };
+  await expect(waitForValidation(client, { ...fakeClock(), signal: controller.signal })).rejects.toMatchObject({
+    reason: "cancelled",
+  });
+});

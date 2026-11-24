@@ -76,6 +76,55 @@ describe("signing", () => {
   });
 });
 
+describe("clock jumps", () => {
+  test("re-reads the server time after the local clock jumps", async () => {
+    let wall = NOW;
+    let monotonic = 0;
+    const fake = fakeFetch(API, {
+      "GET /auth/time": [{ json: NOW }, { json: NOW + 1 }],
+      "GET /me/api/credential": { json: [] },
+    });
+    const ovh = new OvhClient({
+      region: REGIONS.eu,
+      applicationKey: "AK",
+      applicationSecret: "secret",
+      consumerKey: "consumer",
+      fetchFn: fake.fetchFn,
+      nowSeconds: () => wall,
+      monotonicSeconds: () => monotonic,
+    });
+    await ovh.listCredentialIds();
+    // One second passes, but the OS corrects the wall clock by ten minutes.
+    monotonic += 1;
+    wall += 601;
+    await ovh.listCredentialIds();
+    const times = fake.requests.filter((request) => request.url.endsWith("/auth/time"));
+    expect(times).toHaveLength(2);
+    const signed = fake.requests.filter((request) => request.url.endsWith("/me/api/credential"));
+    expect(signed.map((request) => request.headers["x-ovh-timestamp"])).toEqual(["1700000000", "1700000001"]);
+  });
+
+  test("keeps the server time while the clock runs normally", async () => {
+    let wall = NOW;
+    let monotonic = 0;
+    const fake = fakeFetch(API, { "GET /auth/time": { json: NOW }, "GET /me/api/credential": { json: [] } });
+    const ovh = new OvhClient({
+      region: REGIONS.eu,
+      applicationKey: "AK",
+      applicationSecret: "secret",
+      consumerKey: "consumer",
+      fetchFn: fake.fetchFn,
+      nowSeconds: () => wall,
+      monotonicSeconds: () => monotonic,
+    });
+    await ovh.listCredentialIds();
+    monotonic += 120;
+    wall += 120;
+    await ovh.listCredentialIds();
+    expect(fake.requests.filter((request) => request.url.endsWith("/auth/time"))).toHaveLength(1);
+  });
+});
+
 describe("requestCredential", () => {
   const answer = { consumerKey: "newCK", validationUrl: "https://example.test/validate", state: "pendingValidation" };
 

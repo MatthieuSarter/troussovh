@@ -4,6 +4,8 @@ export type IpParseResult = { ok: true; ips: string[] } | { ok: false; invalid: 
 
 const IPV4_OCTET = /^(?:0|[1-9]\d{0,2})$/;
 const PREFIX = /^(?:0|[1-9]\d{0,2})$/;
+/** Characters an IPv6 literal can hold (hex digits, colons, and dots of an embedded IPv4). */
+const IPV6_CHARS = /^[\da-f:.]+$/i;
 
 /**
  * Parse a list of IPv4/IPv6 addresses or CIDR blocks separated by spaces, commas, semicolons or new lines.
@@ -36,7 +38,7 @@ function isIpv4(address: string): boolean {
 }
 
 function isIpv6(address: string): boolean {
-  if (!address.includes(":")) {
+  if (!address.includes(":") || !IPV6_CHARS.test(address)) {
     return false;
   }
   // The URL parser validates IPv6 literals; no need for a hand-written grammar.

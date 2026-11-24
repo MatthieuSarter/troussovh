@@ -71,6 +71,11 @@ test("opens an admin session with the admin rules and keeps the key in session s
     applicationSecret: "AS",
   });
   expect(onOpened.mock.calls[0]?.[0].credential.credentialId).toBe(42);
+  // This tab keeps its own copy, so another tab remembering other keys cannot break its resume.
+  expect(JSON.parse(sessionStorage.getItem("troussovh:app") ?? "")).toEqual({
+    applicationKey: "AK",
+    applicationSecret: "AS",
+  });
 });
 
 test("does not remember the application keys when unchecked", async () => {

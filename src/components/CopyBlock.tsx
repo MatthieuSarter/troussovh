@@ -34,7 +34,8 @@ export function CopyBlock({ text, downloadName, testId }: CopyBlockProps) {
     link.href = url;
     link.download = downloadName ?? "download.txt";
     link.click();
-    URL.revokeObjectURL(url);
+    // Revoking at once can cancel the download in some browsers: give it time to start.
+    setTimeout(() => URL.revokeObjectURL(url), 200);
   }
 
   return (

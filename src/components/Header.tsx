@@ -14,10 +14,12 @@ export interface HeaderProps {
   onRegionChange: (id: RegionId) => void;
   session: AdminSession | null;
   onCloseSession: () => void;
+  /** Lock the region while an admin key awaits validation. */
+  regionLocked?: boolean;
 }
 
 /** Logo, region / language / theme selectors and, while a session is open, its validity and close button. */
-export function Header({ region, onRegionChange, session, onCloseSession }: HeaderProps) {
+export function Header({ region, onRegionChange, session, onCloseSession, regionLocked = false }: HeaderProps) {
   const { t, i18n } = useTranslation();
   const { choice, setChoice } = useTheme();
   const language = i18n.resolvedLanguage ?? "en";
@@ -37,7 +39,7 @@ export function Header({ region, onRegionChange, session, onCloseSession }: Head
             id="region"
             className="pill"
             value={region}
-            disabled={session !== null}
+            disabled={session !== null || regionLocked}
             onChange={(event) => onRegionChange(event.target.value as RegionId)}
           >
             {Object.values(REGIONS).map((item) => (

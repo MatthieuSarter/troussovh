@@ -47,6 +47,10 @@ export async function waitForValidation(client: OvhClient, options: WaitOptions 
       throw new ValidationError("cancelled");
     }
     const credential = await currentOrPending(client);
+    // Cancelled while the request was in flight: the user no longer wants this key.
+    if (signal?.aborted) {
+      throw new ValidationError("cancelled");
+    }
     if (credential?.status === "validated") {
       return credential;
     }

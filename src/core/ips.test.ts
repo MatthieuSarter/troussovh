@@ -39,3 +39,7 @@ describe("parseAllowedIps", () => {
     });
   });
 });
+
+test("rejects URL syntax smuggled into an IPv6 entry", () => {
+  expect(parseAllowedIps("::1]#x ::1]?x ::1]/x")).toEqual({ ok: false, invalid: ["::1]#x", "::1]?x", "::1]/x"] });
+});

@@ -1,10 +1,18 @@
 {
   "header": {
     "region": "Región",
-    "regions": { "eu": "Europa", "ca": "Canadá", "us": "Estados Unidos" },
+    "regions": {
+      "eu": "Europa",
+      "ca": "Canadá",
+      "us": "Estados Unidos"
+    },
     "language": "Idioma",
     "theme": "Tema",
-    "themes": { "light": "Claro", "dark": "Oscuro", "auto": "Auto" },
+    "themes": {
+      "light": "Claro",
+      "dark": "Oscuro",
+      "auto": "Auto"
+    },
     "sessionUntil": "Sesión de administración válida hasta {{time}}",
     "sessionOpen": "Sesión de administración abierta",
     "closeSession": "Cerrar la sesión"
@@ -19,7 +27,7 @@
     "remember": "Recordarlas en este navegador (la clave de administración nunca se guarda)",
     "open": "Abrir una sesión en OVH",
     "shortValidity": "En la página de OVH, elige una validez corta (1 hora basta).",
-    "waiting": "Esperando tu validación en la página de OVH…",
+    "waiting": "Esperando tu validación en la página de OVH… Si la página de OVH no se abrió, usa «Volver a abrir la página de OVH».",
     "reopen": "Volver a abrir la página de OVH",
     "cancel": "Cancelar",
     "expiredNotice": "Tu sesión de administración ha terminado. Abre una nueva para continuar."
@@ -79,7 +87,7 @@
     "waitingStep": "Validación",
     "waitingTitle": "Valida el acceso en la página de OVH",
     "unlimited": "En la página de OVH, elige la validez «Ilimitada»: si no, certbot dejará de funcionar cuando caduque la clave.",
-    "waiting": "Esperando la validación… (la página comprueba sola)",
+    "waiting": "Esperando la validación… (la página comprueba sola) Si la página de OVH no se abrió, usa «Volver a abrir la página de OVH».",
     "reopen": "Volver a abrir la página de OVH",
     "backToForm": "Volver al formulario",
     "resultStep": "Listo",

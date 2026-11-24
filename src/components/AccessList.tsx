@@ -93,19 +93,23 @@ export function AccessList({ session, onSessionLost, onCreate, refreshToken }: A
     setRevoking(null);
     try {
       await session.client.deleteCredential(access.id);
-      setRevokeError(null);
-      setState((previous) =>
-        previous.name === "loaded"
-          ? { name: "loaded", accesses: previous.accesses.filter((item) => item.id !== access.id) }
-          : previous,
-      );
     } catch (error) {
-      if (isSessionLost(error)) {
-        onSessionLost();
-      } else {
-        setRevokeError(error);
+      // Already revoked elsewhere (404): the outcome the user asked for, so carry on.
+      if (!(error instanceof OvhApiError && error.status === 404)) {
+        if (isSessionLost(error)) {
+          onSessionLost();
+        } else {
+          setRevokeError(error);
+        }
+        return;
       }
     }
+    setRevokeError(null);
+    setState((previous) =>
+      previous.name === "loaded"
+        ? { name: "loaded", accesses: previous.accesses.filter((item) => item.id !== access.id) }
+        : previous,
+    );
   }
 
   if (state.name === "loading") {

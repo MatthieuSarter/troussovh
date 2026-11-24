@@ -156,3 +156,13 @@ test("the new-access tag asks to create one", async () => {
   await user.click(await screen.findByRole("button", { name: "New access" }));
   expect(onCreate).toHaveBeenCalledOnce();
 });
+
+test("revoking an access already revoked elsewhere just removes it", async () => {
+  const user = userEvent.setup();
+  setup({ "DELETE /me/api/credential/1": { status: 404, json: { message: "The requested object does not exist" } } });
+  const certbotTag = await screen.findByRole("article", { name: "example.com" });
+  await user.click(within(certbotTag).getByRole("button", { name: "Revoke" }));
+  await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Revoke" }));
+  await waitFor(() => expect(screen.queryByRole("article", { name: "example.com" })).toBeNull());
+  expect(screen.queryByRole("alert")).toBeNull();
+});

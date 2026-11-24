@@ -14,10 +14,10 @@ export function classifyApiError(status: number | null, message: string): ApiErr
   if (status === 404) {
     return "notFound";
   }
-  if (/not been granted/i.test(message)) {
+  if (status === 403 && /not been granted/i.test(message)) {
     return "notGranted";
   }
-  if (/credential|application key/i.test(message)) {
+  if (status === 403 && /credential|application key/i.test(message)) {
     return "invalidCredential";
   }
   return "unknown";

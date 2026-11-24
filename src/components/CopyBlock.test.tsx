@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 
@@ -36,5 +36,7 @@ test("offers a download when named", async () => {
   await user.click(screen.getByRole("button", { name: "Download ovh.ini" }));
   expect(createObjectURL).toHaveBeenCalledOnce();
   expect(click).toHaveBeenCalledOnce();
-  expect(revokeObjectURL).toHaveBeenCalledWith("blob:fake");
+  // Revoked only after the browser had time to start the download.
+  expect(revokeObjectURL).not.toHaveBeenCalled();
+  await waitFor(() => expect(revokeObjectURL).toHaveBeenCalledWith("blob:fake"));
 });

@@ -75,41 +75,68 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
+          # Authenticated, so the Node.js download is not throttled by GitHub's anonymous rate limit.
+          token: ${{ secrets.API_GITHUB_TOKEN }}
       - name: Install jq
         run: apt-get update && apt-get install -y --no-install-recommends jq
       - name: Build
         run: npm ci && npm run build
+      # Each publish step can be re-run: it replaces (or keeps) what an earlier run attached.
       - name: Attach to the Forgejo release
         env:
           TOKEN: ${{ secrets.RELEASE_TOKEN }}
           API: ${{ forgejo.server_url }}/api/v1/repos/${{ forgejo.repository }}
         run: |
-          id=$(curl -sSf -H "Authorization: token ${TOKEN}" "${API}/releases/tags/${TAG}" | jq -r .id)
-          curl -sSf -H "Authorization: token ${TOKEN}" -F "attachment=@dist/troussovh.html" \
+          auth=(-H "Authorization: token ${TOKEN}")
+          release=$(curl -sSf "${auth[@]}" "${API}/releases/tags/${TAG}")
+          id=$(jq -r .id <<< "${release}")
+          old=$(jq -r '.assets[]? | select(.name == "troussovh.html") | .id' <<< "${release}")
+          if [[ -n "${old}" ]]; then
+            curl -sSf -X DELETE "${auth[@]}" "${API}/releases/${id}/assets/${old}" > /dev/null
+          fi
+          curl -sSf "${auth[@]}" -F "attachment=@dist/troussovh.html" \
             "${API}/releases/${id}/assets?name=troussovh.html" > /dev/null
       - name: Publish on the GitHub.com clone
         env:
           TOKEN: ${{ secrets.SYNC_GITHUB_TOKEN }}
           OWNER: ${{ vars.SYNC_GITHUB_USER }}
         run: |
+          auth=(-H "Authorization: Bearer ${TOKEN}" -H "Accept: application/vnd.github+json")
           repo="${OWNER}/${GITHUB_REPOSITORY##*/}"
-          release=$(jq -n --arg tag "${TAG}" '{tag_name: $tag, name: $tag}')
-          id=$(curl -sSf -H "Authorization: Bearer ${TOKEN}" -H "Accept: application/vnd.github+json" \
-            -d "${release}" "https://api.github.com/repos/${repo}/releases" | jq -r .id)
-          curl -sSf -H "Authorization: Bearer ${TOKEN}" -H "Content-Type: text/html" \
-            --data-binary @dist/troussovh.html \
+          api="https://api.github.com/repos/${repo}"
+          release=$(curl -sS "${auth[@]}" "${api}/releases/tags/${TAG}")
+          id=$(jq -r '.id // empty' <<< "${release}")
+          if [[ -z "${id}" ]]; then
+            body=$(jq -n --arg tag "${TAG}" '{tag_name: $tag, name: $tag}')
+            id=$(curl -sSf "${auth[@]}" -d "${body}" "${api}/releases" | jq -r .id)
+          fi
+          old=$(jq -r '.assets[]? | select(.name == "troussovh.html") | .id' <<< "${release}")
+          if [[ -n "${old}" ]]; then
+            curl -sSf -X DELETE "${auth[@]}" "${api}/releases/assets/${old}" > /dev/null
+          fi
+          curl -sSf "${auth[@]}" -H "Content-Type: text/html" --data-binary @dist/troussovh.html \
             "https://uploads.github.com/repos/${repo}/releases/${id}/assets?name=troussovh.html" > /dev/null
       - name: Publish on the GitLab.com clone
         env:
           TOKEN: ${{ secrets.SYNC_GITLAB_TOKEN }}
           OWNER: ${{ vars.SYNC_GITLAB_USER }}
         run: |
+          auth=(-H "PRIVATE-TOKEN: ${TOKEN}")
           project=$(jq -rn --arg path "${OWNER}/${GITHUB_REPOSITORY##*/}" '$path | @uri')
           api="https://gitlab.com/api/v4/projects/${project}"
-          path=$(curl -sSf -H "PRIVATE-TOKEN: ${TOKEN}" -F "file=@dist/troussovh.html" "${api}/uploads" \
-            | jq -r .full_path)
-          link='{name: "troussovh.html", url: $url, link_type: "package"}'
-          release=$(jq -n --arg tag "${TAG}" --arg url "https://gitlab.com${path}" \
-            "{tag_name: \$tag, name: \$tag, assets: {links: [${link}]}}")
-          curl -sSf -H "PRIVATE-TOKEN: ${TOKEN}" -H "Content-Type: application/json" -d "${release}" \
-            "${api}/releases" > /dev/null
+          release=$(curl -sS "${auth[@]}" "${api}/releases/${TAG}")
+          if jq -e '.assets.links[]? | select(.name == "troussovh.html")' <<< "${release}" > /dev/null; then
+            echo "troussovh.html is already on the GitLab release ${TAG}"
+            exit 0
+          fi
+          path=$(curl -sSf "${auth[@]}" -F "file=@dist/troussovh.html" "${api}/uploads" | jq -r .full_path)
+          link=$(jq -n --arg url "https://gitlab.com${path}" \
+            '{name: "troussovh.html", url: $url, link_type: "package"}')
+          if jq -e '.tag_name' <<< "${release}" > /dev/null; then
+            curl -sSf "${auth[@]}" -H "Content-Type: application/json" -d "${link}" \
+              "${api}/releases/${TAG}/assets/links" > /dev/null
+          else
+            body=$(jq -n --arg tag "${TAG}" --argjson link "${link}" \
+              '{tag_name: $tag, name: $tag, assets: {links: [$link]}}')
+            curl -sSf "${auth[@]}" -H "Content-Type: application/json" -d "${body}" "${api}/releases" > /dev/null
+          fi

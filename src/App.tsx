@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { OvhClient } from "./api/client";
 import { AccessList } from "./components/AccessList";
 import { CreateAccess } from "./components/CreateAccess";
+import { isSessionLost } from "./components/describe-error";
 import { Header } from "./components/Header";
 import { SessionScreen } from "./components/SessionScreen";
 import { REGIONS, type RegionId } from "./core/regions";
@@ -21,7 +22,8 @@ function openInNewTab(url: string): void {
 /** The admin key and application keys of a session to resume after a reload, if any. */
 function pendingRestore(): (StoredApp & { consumerKey: string }) | null {
   const consumerKey = loadAdminKey();
-  const app = loadApp() ?? loadApp("session");
+  // This tab's own copy first: another tab may have remembered another application since.
+  const app = loadApp("session") ?? loadApp();
   return consumerKey === null || app === null ? null : { ...app, consumerKey };
 }
 
@@ -41,6 +43,7 @@ export function App({ fetchFn = defaultFetch, openUrl = openInNewTab }: AppProps
   const [restoring, setRestoring] = useState(pending !== null);
   const [notice, setNotice] = useState<"expired" | undefined>();
   const [creating, setCreating] = useState(false);
+  const [validating, setValidating] = useState(false);
   const [refreshToken, setRefreshToken] = useState(0);
   const region = REGIONS[regionId];
 
@@ -54,7 +57,13 @@ export function App({ fetchFn = defaultFetch, openUrl = openInNewTab }: AppProps
     client
       .currentCredential()
       .then((credential) => setSession({ client, credential }))
-      .catch(() => forgetSession())
+      .catch((error: unknown) => {
+        // Only a rejected key ends the session; an unreachable API (e.g. offline) keeps it for the next reload.
+        if (isSessionLost(error)) {
+          forgetSession();
+          setNotice("expired");
+        }
+      })
       .finally(() => setRestoring(false));
   }, [pending, fetchFn]);
 
@@ -88,6 +97,7 @@ export function App({ fetchFn = defaultFetch, openUrl = openInNewTab }: AppProps
         fetchFn={fetchFn}
         openUrl={openUrl}
         {...noticeProps}
+        onWaitingChange={setValidating}
         onOpened={(opened) => {
           setNotice(undefined);
           setSession(opened);
@@ -126,6 +136,7 @@ export function App({ fetchFn = defaultFetch, openUrl = openInNewTab }: AppProps
         onRegionChange={changeRegion}
         session={session}
         onCloseSession={() => void closeSession()}
+        regionLocked={validating}
       />
       <main>{content}</main>
     </div>
