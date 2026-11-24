@@ -106,6 +106,7 @@ pre {
 }
 
 .pill {
+  width: auto;
   border: 1px solid var(--line);
   border-radius: 999px;
   padding: 4px 10px;

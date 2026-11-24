@@ -1,4 +1,108 @@
-/** Application root: placeholder until the session and access screens exist. */
-export function App() {
-  return <h1>TroussOVH</h1>;
+import { useEffect, useState } from "react";
+
+import { OvhClient } from "./api/client";
+import { Header } from "./components/Header";
+import { SessionScreen } from "./components/SessionScreen";
+import { REGIONS, type RegionId } from "./core/regions";
+import type { AdminSession } from "./session";
+import { clearAdminKey, clearApp, loadAdminKey, loadApp, loadRegion, saveRegion, type StoredApp } from "./storage";
+
+export interface AppProps {
+  fetchFn?: typeof fetch;
+  openUrl?: (url: string) => void;
+}
+
+function openInNewTab(url: string): void {
+  globalThis.open(url, "_blank", "noopener");
+}
+
+/** The admin key and application keys of a session to resume after a reload, if any. */
+function pendingRestore(): (StoredApp & { consumerKey: string }) | null {
+  const consumerKey = loadAdminKey();
+  const app = loadApp() ?? loadApp(globalThis.sessionStorage);
+  return consumerKey === null || app === null ? null : { ...app, consumerKey };
+}
+
+const defaultFetch: typeof fetch = (input, init) => globalThis.fetch(input, init);
+
+/** Forget the admin session of this tab (its key, and the application keys kept for this tab only). */
+function forgetSession(): void {
+  clearAdminKey();
+  clearApp(globalThis.sessionStorage);
+}
+
+/** Application root: the session screen until an admin session is open, then the access screens. */
+export function App({ fetchFn = defaultFetch, openUrl = openInNewTab }: AppProps) {
+  const [regionId, setRegionId] = useState<RegionId>(loadRegion);
+  const [session, setSession] = useState<AdminSession | null>(null);
+  const [pending] = useState(pendingRestore);
+  const [restoring, setRestoring] = useState(pending !== null);
+  const [notice, setNotice] = useState<"expired" | undefined>();
+  const region = REGIONS[regionId];
+
+  // Resume the session of this tab after a reload, if its key is still valid. Runs once: the region can only change
+  // while no session is open.
+  useEffect(() => {
+    if (pending === null) {
+      return;
+    }
+    const client = new OvhClient({ region: REGIONS[loadRegion()], ...pending, fetchFn });
+    client
+      .currentCredential()
+      .then((credential) => setSession({ client, credential }))
+      .catch(() => forgetSession())
+      .finally(() => setRestoring(false));
+  }, [pending, fetchFn]);
+
+  function changeRegion(id: RegionId) {
+    saveRegion(id);
+    setRegionId(id);
+  }
+
+  function sessionLost() {
+    forgetSession();
+    setSession(null);
+    setNotice("expired");
+  }
+
+  async function closeSession() {
+    if (session !== null) {
+      await session.client.deleteCredential(session.credential.credentialId).catch(() => undefined);
+    }
+    forgetSession();
+    setSession(null);
+    setNotice(undefined);
+  }
+
+  return (
+    <div className="app">
+      <Header
+        region={regionId}
+        onRegionChange={changeRegion}
+        session={session}
+        onCloseSession={() => void closeSession()}
+      />
+      <main>
+        {restoring ? null : session === null ? (
+          <SessionScreen
+            region={region}
+            fetchFn={fetchFn}
+            openUrl={openUrl}
+            {...(notice === undefined ? {} : { notice })}
+            onOpened={(opened) => {
+              setNotice(undefined);
+              setSession(opened);
+            }}
+          />
+        ) : (
+          <SessionPlaceholder onSessionLost={sessionLost} />
+        )}
+      </main>
+    </div>
+  );
+}
+
+/** Stand-in for the access list (next task). */
+function SessionPlaceholder(_props: { onSessionLost: () => void }) {
+  return null;
 }
