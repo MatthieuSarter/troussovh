@@ -66,9 +66,9 @@ registries or any other identifying element of the owner's private infrastructur
 - **The consumer key value is only known at creation time**: the API never returns it again.
 - **certbot rights:** current dns-lexicon (used by `certbot-dns-ovh`) queries `/domain/zone/{domain}/status` directly
   instead of listing all zones, so per-domain rules suffice. Calls it makes: `GET .../status`, `GET .../record` (with
-  filters), `GET .../record/{id}`, `POST .../record`, `DELETE .../record/{id}`, `POST .../refresh`. Older lexicon
-  versions listed `GET /domain/zone/` first; supporting those is out of scope, but the user guide says which version is
-  needed (builder checks the lexicon release that introduced the change).
+  filters), `GET .../record/{id}`, `POST .../record`, `DELETE .../record/{id}`, `POST .../refresh`. That change shipped
+  in dns-lexicon 3.26.0 (2026-11-01); earlier versions, still what most certbot installs ship, call
+  `GET /domain/zone/` first, so every access also grants that listing once **(owner: support older lexicon)**.
 
 ## 5. Behavior
 
@@ -111,7 +111,7 @@ registries or any other identifying element of the owner's private infrastructur
   - **Application:** TroussOVH's own (default) or another one, for which the user enters its AK **and** AS (the AS is
     needed to poll validation and to write `ovh.ini`).
   - The exact rules that will be granted are displayed before submitting.
-- Rules per domain `D`:
+- Rules: `GET /domain/zone/` once (zone listing, see §4), then per domain `D`:
   - `GET /domain/zone/D/*`
   - `POST /domain/zone/D/record`
   - `POST /domain/zone/D/refresh`

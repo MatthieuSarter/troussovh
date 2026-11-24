@@ -4,8 +4,7 @@
 
 - An OVH account whose DNS zones are hosted at OVH.
 - A recent browser. TroussOVH is a single HTML file: open it from disk, nothing to install.
-- On the certbot host: `certbot` with the `certbot-dns-ovh` plugin and **`dns-lexicon` 3.26.0 or later**. Earlier
-  versions list every zone of the account first, which the minimal rights below do not allow.
+- On the certbot host: `certbot` with the `certbot-dns-ovh` plugin.
 
 ## 1. Create an OVH application (once)
 
@@ -47,9 +46,11 @@ Click **New access**, then:
 - **Application**: TroussOVH's own, or another application (enter its AK and AS) if you want the certbot hosts to hold
   a different secret.
 
-The rights granted, per domain, are exactly what certbot's DNS-01 challenge needs:
+The rights granted are exactly what certbot's DNS-01 challenge needs: the zone listing (which `dns-lexicon` before
+3.26.0 reads first; it only reveals your zone names), then, per domain:
 
 ```text
+GET    /domain/zone/
 GET    /domain/zone/example.com/*
 POST   /domain/zone/example.com/record
 POST   /domain/zone/example.com/refresh

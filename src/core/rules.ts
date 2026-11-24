@@ -22,19 +22,34 @@ const CERTBOT_RULE_TEMPLATES: readonly AccessRule[] = [
 
 const ZONE_PATH_PREFIX = "/domain/zone/";
 
+/** Zone listing that dns-lexicon before 3.26.0 calls first; it only reveals the account's zone names. */
+const ZONE_LISTING_RULE: AccessRule = { method: "GET", path: ZONE_PATH_PREFIX };
+
 /** Minimal rights for certbot to answer DNS-01 challenges on the given zones, in the given order. */
 export function certbotRules(domains: readonly string[]): AccessRule[] {
+  return domains.length === 0 ? [] : [ZONE_LISTING_RULE, ...zoneRules(domains)];
+}
+
+/** The per-zone part of certbot's rights. */
+function zoneRules(domains: readonly string[]): AccessRule[] {
   return domains.flatMap((domain) =>
     CERTBOT_RULE_TEMPLATES.map((rule) => ({ method: rule.method, path: `${ZONE_PATH_PREFIX}${domain}${rule.path}` })),
   );
 }
 
+/** Whether a rule is the zone listing, with or without its trailing slash. */
+function isZoneListing(rule: AccessRule): boolean {
+  return rule.method === "GET" && (rule.path === ZONE_PATH_PREFIX || rule.path === "/domain/zone");
+}
+
 /**
  * Find the domains of a certbot credential.
  *
- * Returns the domains (first-seen order) when the rules are exactly complete certbot rule sets, null otherwise.
+ * Returns the domains (first-seen order) when the rules are exactly complete certbot rule sets, with or without the
+ * zone listing (accesses made for dns-lexicon 3.26.0+ lack it), null otherwise.
  */
-export function certbotDomains(rules: readonly AccessRule[]): string[] | null {
+export function certbotDomains(allRules: readonly AccessRule[]): string[] | null {
+  const rules = allRules.filter((rule) => !isZoneListing(rule));
   const domains: string[] = [];
   for (const rule of rules) {
     const domain = certbotRuleDomain(rule);
@@ -48,7 +63,7 @@ export function certbotDomains(rules: readonly AccessRule[]): string[] | null {
   if (domains.length === 0) {
     return null;
   }
-  const expected = certbotRules(domains);
+  const expected = zoneRules(domains);
   const isExact =
     expected.length === rules.length &&
     expected.every((rule) => rules.some((other) => other.method === rule.method && other.path === rule.path));
