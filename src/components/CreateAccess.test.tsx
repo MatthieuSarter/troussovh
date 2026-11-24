@@ -107,16 +107,12 @@ test("creates the access, waits for validation and hands over ovh.ini", async ()
   const user = userEvent.setup();
   const { fake, openUrl, onDone } = setup();
   await user.click(await screen.findByRole("button", { name: "example.com" }));
-  await user.type(screen.getByLabelText("Restrict to IPs (optional)"), "203.0.113.10");
   await user.click(screen.getByRole("button", { name: submitName }));
 
   await waitFor(() => expect(openUrl).toHaveBeenCalledWith("https://example.test/validate"));
   const request = fake.requests.find((call) => call.method === "POST");
   expect(request?.headers["x-ovh-application"]).toBe("AK");
-  expect(JSON.parse(request?.body ?? "")).toEqual({
-    accessRules: certbotRules(["example.com"]),
-    allowedIPs: ["203.0.113.10"],
-  });
+  expect(JSON.parse(request?.body ?? "")).toEqual({ accessRules: certbotRules(["example.com"]) });
 
   expect(await screen.findByText("Access #77 validated")).toBeInTheDocument();
   expect(screen.getByText(/will never be shown again/)).toBeInTheDocument();
@@ -129,6 +125,33 @@ test("creates the access, waits for validation and hands over ovh.ini", async ()
 
   await user.click(screen.getByRole("button", { name: "Done" }));
   expect(onDone).toHaveBeenCalledOnce();
+});
+
+test("with allowed IPs, the validation is seen through the admin key", async () => {
+  const user = userEvent.setup();
+  const created = {
+    ...credential(77, "validated"),
+    rules: certbotRules(["example.com"]),
+    allowedIPs: ["203.0.113.10/32"],
+  };
+  const { fake } = setup({
+    // The new key cannot be used from this browser: its IP is not allowed.
+    "GET /auth/currentCredential": { status: 403, json: { message: "This IP is not allowed" } },
+    "GET /me/api/credential": [{ json: [1] }, { json: [1] }, { json: [1, 77] }],
+    "GET /me/api/credential/77": { json: created },
+  });
+  await user.click(await screen.findByRole("button", { name: "example.com" }));
+  await user.type(screen.getByLabelText("Restrict to IPs (optional)"), "203.0.113.10");
+  await user.click(screen.getByRole("button", { name: submitName }));
+
+  expect(await screen.findByText("Access #77 validated")).toBeInTheDocument();
+  expect(JSON.parse(fake.requests.find((call) => call.method === "POST")?.body ?? "")).toEqual({
+    accessRules: certbotRules(["example.com"]),
+    allowedIPs: ["203.0.113.10"],
+  });
+  expect(screen.getByTestId("ovh-ini").textContent).toContain("dns_ovh_consumer_key = newCK");
+  const adminCalls = fake.requests.filter((call) => call.url.endsWith("/me/api/credential"));
+  expect(adminCalls.every((call) => call.headers["x-ovh-consumer"] === "adminCK")).toBe(true);
 });
 
 test("reminds to pick the Unlimited validity while waiting", async () => {

@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { REGIONS } from "../core/regions";
 import { OvhApiError, OvhClient } from "./client";
 import { fakeFetch, type FakeAnswer } from "../test-utils/fake-fetch";
-import { ValidationError, waitForValidation } from "./poll";
+import { ValidationError, waitForNewCredential, waitForValidation } from "./poll";
 
 const API = REGIONS.eu.apiBase;
 const pending: FakeAnswer = { status: 403, json: { message: "This credential is not valid" } };
@@ -111,5 +111,54 @@ test("a validation answered after Cancel does not count", async () => {
   };
   await expect(waitForValidation(client, { ...fakeClock(), signal: controller.signal })).rejects.toMatchObject({
     reason: "cancelled",
+  });
+});
+
+describe("waitForNewCredential", () => {
+  const rules = [{ method: "GET" as const, path: "/domain/zone/a.fr/*" }];
+  function admin(routes: Record<string, FakeAnswer | FakeAnswer[]>) {
+    const fake = fakeFetch(API, { "GET /auth/time": { json: 0 }, ...routes });
+    return new OvhClient({
+      region: REGIONS.eu,
+      applicationKey: "AK",
+      applicationSecret: "S",
+      consumerKey: "adminCK",
+      fetchFn: fake.fetchFn,
+      nowSeconds: () => 0,
+    });
+  }
+  const matching = (id: number, status: string) => ({
+    json: { ...credential(status).json, credentialId: id, rules, allowedIPs: ["203.0.113.10"] },
+  });
+  const matches = (c: { rules: unknown; allowedIPs: unknown }) =>
+    JSON.stringify(c.rules) === JSON.stringify(rules) && JSON.stringify(c.allowedIPs) === '["203.0.113.10"]';
+
+  test("finds the new credential through the admin key once validated", async () => {
+    const client = admin({
+      "GET /me/api/credential": [{ json: [1] }, { json: [1, 9, 77] }],
+      "GET /me/api/credential/9": { json: { ...credential("validated").json, credentialId: 9 } },
+      "GET /me/api/credential/77": [matching(77, "pendingValidation"), matching(77, "validated")],
+    });
+    const found = await waitForNewCredential(client, { knownIds: new Set([1]), matches, ...fakeClock() });
+    expect(found.credentialId).toBe(77);
+  });
+
+  test("reports a refused credential", async () => {
+    const client = admin({
+      "GET /me/api/credential": { json: [1, 77] },
+      "GET /me/api/credential/77": matching(77, "refused"),
+    });
+    await expect(
+      waitForNewCredential(client, { knownIds: new Set([1]), matches, ...fakeClock() }),
+    ).rejects.toMatchObject({ reason: "refused" });
+  });
+
+  test("keeps waiting through network failures", async () => {
+    const client = admin({
+      "GET /me/api/credential": [{ error: new TypeError("Failed to fetch") }, { json: [77] }],
+      "GET /me/api/credential/77": matching(77, "validated"),
+    });
+    const found = await waitForNewCredential(client, { knownIds: new Set(), matches, ...fakeClock() });
+    expect(found.credentialId).toBe(77);
   });
 });

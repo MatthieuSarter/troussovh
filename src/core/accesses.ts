@@ -47,3 +47,29 @@ export function sortAccesses(views: readonly AccessView[]): AccessView[] {
       Number(b.isCurrentSession) - Number(a.isCurrentSession) || Date.parse(b.creation) - Date.parse(a.creation),
   );
 }
+
+/** An address as a block: a lone IPv4 is its /32, a lone IPv6 its /128 (OVH may return either form). */
+function asBlock(ip: string): string {
+  if (ip.includes("/")) {
+    return ip.toLowerCase();
+  }
+  return `${ip.toLowerCase()}/${ip.includes(":") ? 128 : 32}`;
+}
+
+function sameSet(left: readonly string[], right: readonly string[]): boolean {
+  const set = new Set(left);
+  return set.size === new Set(right).size && right.every((item) => set.has(item));
+}
+
+/** Tell whether a credential is the one requested with these rules and allowed IPs (order and IP form aside). */
+export function isRequestedCredential(
+  credential: Credential,
+  rules: readonly AccessRule[],
+  allowedIps: readonly string[],
+): boolean {
+  const ruleKey = (rule: AccessRule) => `${rule.method} ${rule.path}`;
+  return (
+    sameSet(credential.rules.map(ruleKey), rules.map(ruleKey)) &&
+    sameSet((credential.allowedIPs ?? []).map(asBlock), allowedIps.map(asBlock))
+  );
+}

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
-import { waitForValidation } from "../api/poll";
+import { waitForNewCredential, waitForValidation } from "../api/poll";
+import { isRequestedCredential } from "../core/accesses";
 import { renderCertbotCommand, renderOvhIni } from "../core/certbot";
 import { parseAllowedIps } from "../core/ips";
 import { entriesForRegion, entryName } from "../core/keyring";
@@ -122,13 +123,24 @@ export function CreateAccess({ session, openUrl, onDone, onCancel, onSessionLost
     }
     try {
       const requester = client.withApplication(applicationKey, applicationSecret);
+      // A key restricted to other IPs cannot be used from this browser, not even to read its own state: its
+      // validation is then watched through the admin key, as a new credential showing up on the account.
+      const knownIds = ips.ips.length > 0 ? new Set(await client.listCredentialIds()) : null;
       const request = await requester.requestCredential(rules, ips.ips);
       openUrl(request.validationUrl);
       setPhase({ name: "waiting", validationUrl: request.validationUrl });
-      const credential = await waitForValidation(requester.withConsumerKey(request.consumerKey), {
+      const waitOptions = {
         signal: controller.signal,
         ...(pollIntervalMs === undefined ? {} : { intervalMs: pollIntervalMs }),
-      });
+      };
+      const credential =
+        knownIds === null
+          ? await waitForValidation(requester.withConsumerKey(request.consumerKey), waitOptions)
+          : await waitForNewCredential(client, {
+              ...waitOptions,
+              knownIds,
+              matches: (candidate) => isRequestedCredential(candidate, rules, ips.ips),
+            });
       setPhase({
         name: "done",
         created: {

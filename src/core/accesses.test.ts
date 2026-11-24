@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { sortAccesses, toAccessView } from "./accesses";
+import { isRequestedCredential, sortAccesses, toAccessView } from "./accesses";
 import { certbotRules } from "./rules";
 import type { Application, Credential } from "./types";
 
@@ -63,4 +63,25 @@ test("sortAccesses puts the session first, then the newest", () => {
   ];
   expect(sortAccesses(views).map((view) => view.id)).toEqual([3, 2, 1]);
   expect(views.map((view) => view.id)).toEqual([1, 2, 3]);
+});
+
+describe("isRequestedCredential", () => {
+  const rules = certbotRules(["example.com"]);
+
+  test("matches the same rules and IPs, whatever their order and the /32 or /128 suffix", () => {
+    const found = credential({ rules: rules.toReversed(), allowedIPs: ["203.0.113.10/32", "2001:db8::1/128"] });
+    expect(isRequestedCredential(found, rules, ["2001:db8::1", "203.0.113.10"])).toBe(true);
+  });
+
+  test("rejects other rules or other IPs", () => {
+    expect(isRequestedCredential(credential({ rules, allowedIPs: ["198.51.100.1"] }), rules, ["203.0.113.10"])).toBe(
+      false,
+    );
+    expect(
+      isRequestedCredential(credential({ rules: certbotRules(["other.fr"]), allowedIPs: ["203.0.113.10"] }), rules, [
+        "203.0.113.10",
+      ]),
+    ).toBe(false);
+    expect(isRequestedCredential(credential({ rules, allowedIPs: null }), rules, ["203.0.113.10"])).toBe(false);
+  });
 });
