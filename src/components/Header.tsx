@@ -28,9 +28,12 @@ export function Header({ region, onRegionChange, session, onCloseSession, region
   return (
     <>
       <header className="header">
-        <h1 className="logo">
-          Trouss<b>OVH</b>
-        </h1>
+        <div>
+          <h1 className="logo">
+            Trouss<b>OVH</b>
+          </h1>
+          <p className="unofficial">{t("header.unofficial")}</p>
+        </div>
         <div className="tools">
           <label className="visually-hidden" htmlFor="region">
             {t("header.region")}

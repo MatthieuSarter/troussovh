@@ -1,5 +1,6 @@
 {
   "header": {
+    "unofficial": "Projet non officiel, sans lien avec OVHcloud.",
     "region": "Région",
     "regions": {
       "eu": "Europe",

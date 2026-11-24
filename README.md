@@ -1,5 +1,7 @@
 # TroussOVH
 
+> Unofficial project, not affiliated with OVHcloud.
+
 A small, single-file web client for the OVHcloud API that manages the API credentials certbot needs to get
 Let's Encrypt certificates for domains hosted at OVH (DNS-01 challenge, `certbot-dns-ovh` plugin).
 
@@ -13,7 +15,21 @@ Let's Encrypt certificates for domains hosted at OVH (DNS-01 challenge, `certbot
 It is one standalone HTML file: no server, no installation. The page talks to the OVH API directly from your browser
 and loads nothing from anywhere else.
 
-> Unofficial project, not affiliated with OVHcloud.
+## 🤖 AI Usage Disclaimer
+
+This project was built entirely via "vibe coding" using **Claude Opus 5.5**.
+
+As an experienced software developer with limited background in TypeScript and React, I relied on AI assistance for the complete codebase, documentation included,
+except some paragraphs of this README file.
+
+While the project is functional and tested for its intended use case (i.e. my own personal usage), please keep in mind:
+
+- **Code Quality:** Parts of the implementation might not follow idiomatic TypeScript and React patterns.
+- **Security & Performance:** The code has not been audited by an experienced security engineer, although it handles
+  OVH API secrets. Risks stays limited, but you should be aware of that.
+- **Contributions:** PRs, refactoring, and idiomatic improvements are extremely welcome!
+
+For those reasons, use it at your own risk.
 
 ## Quick start
 

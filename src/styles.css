@@ -98,6 +98,18 @@ pre {
   font-weight: 600;
 }
 
+.unofficial {
+  display: inline-block;
+  margin: 4px 0 0;
+  border: 1px solid var(--brass);
+  border-radius: 4px;
+  padding: 2px 8px;
+  background: var(--brass-soft);
+  color: var(--brass-strong);
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .tools {
   display: flex;
   flex-wrap: wrap;
