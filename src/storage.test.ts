@@ -132,6 +132,11 @@ describe("keyring", () => {
     expect(loadKeyring()).toEqual([entry]);
   });
 
+  test("extra fields and duplicates are dropped", () => {
+    localStorage.setItem("troussovh:apps", JSON.stringify([{ ...entry, extra: 1 }, entry]));
+    expect(loadKeyring()).toEqual([entry]);
+  });
+
   test("migrates the single remembered application once", () => {
     localStorage.setItem("troussovh:app", JSON.stringify({ applicationKey: "OLD", applicationSecret: "OS" }));
     migrateLegacyApp("ca");

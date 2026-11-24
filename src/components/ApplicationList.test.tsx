@@ -147,12 +147,33 @@ test("deletes an application at OVH after showing what depends on it", async () 
   const tag = await screen.findByRole("article", { name: "certbot-web" });
   await user.click(within(tag).getByRole("button", { name: "Delete at OVH" }));
   const dialog = screen.getByRole("dialog");
-  expect(await within(dialog).findByText("2 API access(es) depend on it.")).toBeInTheDocument();
+  expect(await within(dialog).findByText("2 API accesses depend on it.")).toBeInTheDocument();
   expect(dialog).toHaveTextContent("every server using it stops working");
   await user.click(within(dialog).getByRole("button", { name: "Delete at OVH" }));
   await waitFor(() => expect(onDeleted).toHaveBeenCalledOnce());
   expect(fake.requests.some((r) => r.method === "DELETE" && r.url.endsWith("/me/api/application/11"))).toBe(true);
   expect(loadKeyring().map((entry) => entry.applicationKey)).toEqual(["SESSAK", "OLDAK"]);
+});
+
+test("the deletion stays possible when the dependent accesses cannot be counted", async () => {
+  const user = userEvent.setup();
+  setup({ "GET /me/api/credential?applicationId=11": { status: 500, json: { message: "boom" } } });
+  const tag = await screen.findByRole("article", { name: "certbot-web" });
+  await user.click(within(tag).getByRole("button", { name: "Delete at OVH" }));
+  const dialog = screen.getByRole("dialog");
+  expect(await within(dialog).findByText("The accesses that depend on it could not be counted.")).toBeInTheDocument();
+  expect(within(dialog).getByRole("button", { name: "Delete at OVH" })).toBeEnabled();
+});
+
+test("adding a known key without a label keeps its label", async () => {
+  const user = userEvent.setup();
+  setup();
+  await user.click(await screen.findByRole("button", { name: "Add an application" }));
+  const dialog = screen.getByRole("dialog");
+  await user.type(within(dialog).getByLabelText("Application Key"), "WEBAK");
+  await user.type(within(dialog).getByLabelText("Application Secret"), "NEW");
+  await user.click(within(dialog).getByRole("button", { name: "Save" }));
+  expect(loadKeyring()).toContainEqual({ ...webEntry, applicationSecret: "NEW" });
 });
 
 test("forgets a keyring entry only", async () => {

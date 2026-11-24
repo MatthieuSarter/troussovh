@@ -7,7 +7,9 @@ import {
   entryName,
   isKeyringEntry,
   mergeImported,
+  normalizeEntries,
   parseImport,
+  rememberEntry,
   removeEntry,
   upsertEntry,
   type KeyringEntry,
@@ -40,6 +42,19 @@ describe("entries", () => {
     expect(entryName(b)).toBe("AK2");
   });
 
+  test("remember keeps the stored label when none is typed", () => {
+    expect(rememberEntry([a], { ...a, applicationSecret: "new", label: " " })).toEqual([
+      { ...a, applicationSecret: "new" },
+    ]);
+    expect(rememberEntry([a], { ...a, label: "renamed" })).toEqual([{ ...a, label: "renamed" }]);
+    expect(rememberEntry([a], b)).toEqual([a, b]);
+  });
+
+  test("normalize drops invalid entries, extra fields and duplicates", () => {
+    const later = { ...a, applicationSecret: "later" };
+    expect(normalizeEntries([{ ...a, extra: true }, 3, b, later])).toEqual([later, b]);
+  });
+
   test("isKeyringEntry checks every field", () => {
     expect(isKeyringEntry(a)).toBe(true);
     expect(isKeyringEntry({ ...a, applicationKey: "" })).toBe(false);
@@ -62,6 +77,7 @@ describe("export and import", () => {
     ['{"format":"other","version":1,"apps":[]}', { kind: "format" }],
     ['{"format":"troussovh-apps","version":2,"apps":[]}', { kind: "version", version: 2 }],
     ['{"format":"troussovh-apps","version":1}', { kind: "format" }],
+    ['{"format":"troussovh-apps","apps":[]}', { kind: "format" }],
     ["[]", { kind: "format" }],
   ])("rejects %s", (text, error) => {
     expect(parseImport(text)).toEqual({ ok: false, error });
@@ -83,6 +99,10 @@ describe("export and import", () => {
       added: 1,
       updated: 1,
     });
+  });
+
+  test("merge counts an entry imported twice once", () => {
+    expect(mergeImported([a], [caA, caA, a, a])).toMatchObject({ added: 1, updated: 1 });
   });
 });
 

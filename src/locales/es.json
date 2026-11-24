@@ -120,18 +120,24 @@
     "export": "Exportar el llavero",
     "exportHint": "El archivo contiene tus Application Secrets en claro: guárdalo en un lugar seguro.",
     "import": "Importar un llavero (JSON)",
-    "imported": "{{added}} añadida(s), {{updated}} actualizada(s)",
+    "imported": "{{added}}, {{updated}}",
+    "importedAdded_one": "{{count}} añadida",
+    "importedAdded_other": "{{count}} añadidas",
+    "importedUpdated_one": "{{count}} actualizada",
+    "importedUpdated_other": "{{count}} actualizadas",
     "importErrors": {
       "notJson": "Este archivo no es JSON.",
       "format": "Este archivo no es un llavero de TroussOVH.",
       "version": "Versión de llavero no compatible: {{version}}.",
-      "entry": "La entrada {{number}} no es válida."
+      "entry": "La entrada {{number}} no es válida.",
+      "unreadable": "No se pudo leer este archivo."
     }
   },
   "tabs": {
-    "accesses": "Accesos API ({{count}})",
-    "applications": "Aplicaciones ({{count}})",
-    "label": "Vistas"
+    "accesses": "Accesos API",
+    "applications": "Aplicaciones",
+    "label": "Vistas",
+    "counted": "{{name}} ({{count}})"
   },
   "apps": {
     "title": "Aplicaciones ({{count}})",
@@ -156,7 +162,9 @@
     "outdated": "Esta sesión se abrió antes de la gestión de aplicaciones: ciérrala y abre una nueva para ver tus aplicaciones OVH.",
     "deleteTitle": "¿Eliminar esta aplicación en OVH?",
     "deleteMessage": "{{name}} se eliminará en OVH. Todas las consumer keys de esta aplicación se revocan: todos los servidores que las usan dejan de funcionar. Es irreversible.",
-    "dependents": "{{count}} acceso(s) API dependen de ella.",
-    "counting": "Contando los accesos que dependen de ella…"
+    "counting": "Contando los accesos que dependen de ella…",
+    "dependents_one": "{{count}} acceso API depende de ella.",
+    "dependents_other": "{{count}} accesos API dependen de ella.",
+    "dependentsUnknown": "No se pudieron contar los accesos que dependen de ella."
   }
 }

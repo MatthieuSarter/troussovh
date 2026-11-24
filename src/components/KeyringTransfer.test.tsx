@@ -46,6 +46,15 @@ test.each([
   expect(onChanged).not.toHaveBeenCalled();
 });
 
+test("reports a file that cannot be read", async () => {
+  const user = userEvent.setup();
+  render(<KeyringTransfer onChanged={vi.fn()} />);
+  const broken = file("{}");
+  broken.text = () => Promise.reject(new Error("gone"));
+  await user.upload(screen.getByLabelText("Import a keyring (JSON)"), broken);
+  expect(await screen.findByRole("alert")).toHaveTextContent("This file could not be read.");
+});
+
 test("exports the whole keyring", async () => {
   saveKeyring([web, other]);
   let blob: Blob | undefined;

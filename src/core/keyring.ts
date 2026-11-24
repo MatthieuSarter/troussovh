@@ -45,6 +45,26 @@ export function upsertEntry(entries: readonly KeyringEntry[], entry: KeyringEntr
     : [...entries, entry];
 }
 
+/** Upsert an entry typed by the user: a blank label keeps the one already stored for that key. */
+export function rememberEntry(entries: readonly KeyringEntry[], entry: KeyringEntry): KeyringEntry[] {
+  const stored = entries.find((item) => sameEntry(item, entry.region, entry.applicationKey));
+  return upsertEntry(
+    entries,
+    entry.label.trim() === "" && stored !== undefined ? { ...entry, label: stored.label } : entry,
+  );
+}
+
+/** Keep the well-formed entries only, reduced to their fields, one per region and key (the last one wins). */
+export function normalizeEntries(values: readonly unknown[]): KeyringEntry[] {
+  return values
+    .filter(isKeyringEntry)
+    .reduce<KeyringEntry[]>(
+      (entries, { applicationKey, applicationSecret, label, region }) =>
+        upsertEntry(entries, { applicationKey, applicationSecret, label, region }),
+      [],
+    );
+}
+
 export function removeEntry(
   entries: readonly KeyringEntry[],
   region: RegionId,
@@ -68,6 +88,7 @@ export function buildExport(entries: readonly KeyringEntry[], exportedAt: string
 }
 
 export type ImportError =
+  | { kind: "unreadable" }
   | { kind: "notJson" }
   | { kind: "format" }
   | { kind: "version"; version: unknown }
@@ -85,7 +106,7 @@ export function parseImport(text: string): { ok: true; entries: KeyringEntry[] }
     return { ok: false, error: { kind: "format" } };
   }
   const { format, version, apps } = document as Record<string, unknown>;
-  if (format !== EXPORT_FORMAT) {
+  if (format !== EXPORT_FORMAT || version === undefined) {
     return { ok: false, error: { kind: "format" } };
   }
   if (version !== EXPORT_VERSION) {
@@ -98,15 +119,7 @@ export function parseImport(text: string): { ok: true; entries: KeyringEntry[] }
   if (invalid !== -1) {
     return { ok: false, error: { kind: "entry", index: invalid } };
   }
-  return {
-    ok: true,
-    entries: (apps as KeyringEntry[]).map(({ applicationKey, applicationSecret, label, region }) => ({
-      applicationKey,
-      applicationSecret,
-      label,
-      region,
-    })),
-  };
+  return { ok: true, entries: normalizeEntries(apps) };
 }
 
 /** Merge imported entries into the keyring: new ones are added, known ones take the imported secret and label. */
@@ -114,18 +127,15 @@ export function mergeImported(
   entries: readonly KeyringEntry[],
   imported: readonly KeyringEntry[],
 ): { entries: KeyringEntry[]; added: number; updated: number } {
-  let merged = [...entries];
-  let added = 0;
-  let updated = 0;
-  for (const entry of imported) {
-    if (merged.some((item) => sameEntry(item, entry.region, entry.applicationKey))) {
-      updated++;
-    } else {
-      added++;
-    }
-    merged = upsertEntry(merged, entry);
-  }
-  return { entries: merged, added, updated };
+  const key = (entry: KeyringEntry) => `${entry.region} ${entry.applicationKey}`;
+  const known = new Set(entries.map(key));
+  const touched = new Set(imported.map(key));
+  const added = [...touched].filter((item) => !known.has(item)).length;
+  return {
+    entries: imported.reduce((merged, entry) => upsertEntry(merged, entry), [...entries]),
+    added,
+    updated: touched.size - added,
+  };
 }
 
 /** One row of the Applications tab. */

@@ -120,18 +120,24 @@
     "export": "Exporter le trousseau",
     "exportHint": "Le fichier contient vos Application Secrets en clair : gardez-le en lieu sûr.",
     "import": "Importer un trousseau (JSON)",
-    "imported": "{{added}} ajoutée(s), {{updated}} mise(s) à jour",
+    "imported": "{{added}}, {{updated}}",
+    "importedAdded_one": "{{count}} ajoutée",
+    "importedAdded_other": "{{count}} ajoutées",
+    "importedUpdated_one": "{{count}} mise à jour",
+    "importedUpdated_other": "{{count}} mises à jour",
     "importErrors": {
       "notJson": "Ce fichier n'est pas du JSON.",
       "format": "Ce fichier n'est pas un trousseau TroussOVH.",
       "version": "Version de trousseau non prise en charge : {{version}}.",
-      "entry": "L'entrée {{number}} est invalide."
+      "entry": "L'entrée {{number}} est invalide.",
+      "unreadable": "Ce fichier n'a pas pu être lu."
     }
   },
   "tabs": {
-    "accesses": "Accès API ({{count}})",
-    "applications": "Applications ({{count}})",
-    "label": "Vues"
+    "accesses": "Accès API",
+    "applications": "Applications",
+    "label": "Vues",
+    "counted": "{{name}} ({{count}})"
   },
   "apps": {
     "title": "Applications ({{count}})",
@@ -156,7 +162,9 @@
     "outdated": "Cette session a été ouverte avant la gestion des applications : ferme-la et ouvres-en une nouvelle pour voir tes applications OVH.",
     "deleteTitle": "Supprimer cette application chez OVH ?",
     "deleteMessage": "{{name}} sera supprimée chez OVH. Toutes les consumer keys de cette application sont révoquées : tous les serveurs qui les utilisent cessent de fonctionner. C'est irréversible.",
-    "dependents": "{{count}} accès API en dépendent.",
-    "counting": "Comptage des accès qui en dépendent…"
+    "counting": "Comptage des accès qui en dépendent…",
+    "dependents_one": "{{count}} accès API en dépend.",
+    "dependents_other": "{{count}} accès API en dépendent.",
+    "dependentsUnknown": "Les accès qui en dépendent n'ont pas pu être comptés."
   }
 }

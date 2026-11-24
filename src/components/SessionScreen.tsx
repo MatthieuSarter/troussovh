@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { OvhClient } from "../api/client";
 import { waitForValidation } from "../api/poll";
-import { entriesForRegion, entryName, removeEntry, upsertEntry, type KeyringEntry } from "../core/keyring";
+import { entriesForRegion, entryName, rememberEntry, removeEntry, type KeyringEntry } from "../core/keyring";
 import type { Region } from "../core/regions";
 import { ADMIN_RULES } from "../core/rules";
 import type { AdminSession } from "../session";
@@ -94,7 +94,7 @@ export function SessionScreen({
       // changed the keyring meanwhile.
       saveApp(app, "session");
       if (entry === null && remember) {
-        saveKeyring(upsertEntry(loadKeyring(), { ...app, label: label.trim(), region: region.id }));
+        saveKeyring(rememberEntry(loadKeyring(), { ...app, label: label.trim(), region: region.id }));
       }
       saveAdminKey(request.consumerKey);
       onOpened({ client: admin, credential });

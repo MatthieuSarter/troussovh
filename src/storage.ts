@@ -1,5 +1,5 @@
 /** What TroussOVH keeps in the browser: AK/AS and region (local storage), the admin key (session storage only). */
-import { isKeyringEntry, upsertEntry, type KeyringEntry } from "./core/keyring";
+import { normalizeEntries, upsertEntry, type KeyringEntry } from "./core/keyring";
 import { DEFAULT_REGION, REGIONS, type RegionId } from "./core/regions";
 
 export interface StoredApp {
@@ -90,14 +90,14 @@ export function clearAdminKey(storage?: StorageTarget): void {
   guarded(storage, "session", (store) => store.removeItem(ADMIN_KEY), undefined);
 }
 
-/** The application keyring (local storage). Unreadable content counts as empty; invalid entries are dropped. */
+/** The application keyring (local storage). Unreadable content counts as empty; see `normalizeEntries`. */
 export function loadKeyring(storage?: StorageTarget): KeyringEntry[] {
   return guarded(
     storage,
     "local",
     (store) => {
       const value: unknown = JSON.parse(store.getItem(KEYRING_KEY) ?? "[]");
-      return Array.isArray(value) ? value.filter(isKeyringEntry) : [];
+      return Array.isArray(value) ? normalizeEntries(value) : [];
     },
     [],
   );

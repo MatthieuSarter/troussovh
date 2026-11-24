@@ -120,18 +120,24 @@
     "export": "Export the keyring",
     "exportHint": "The file contains your Application Secrets in clear: keep it safe.",
     "import": "Import a keyring (JSON)",
-    "imported": "{{added}} added, {{updated}} updated",
+    "imported": "{{added}}, {{updated}}",
+    "importedAdded_one": "{{count}} added",
+    "importedAdded_other": "{{count}} added",
+    "importedUpdated_one": "{{count}} updated",
+    "importedUpdated_other": "{{count}} updated",
     "importErrors": {
       "notJson": "This file is not JSON.",
       "format": "This file is not a TroussOVH keyring.",
       "version": "Unsupported keyring version: {{version}}.",
-      "entry": "Entry {{number}} is invalid."
+      "entry": "Entry {{number}} is invalid.",
+      "unreadable": "This file could not be read."
     }
   },
   "tabs": {
-    "accesses": "API accesses ({{count}})",
-    "applications": "Applications ({{count}})",
-    "label": "Views"
+    "accesses": "API accesses",
+    "applications": "Applications",
+    "label": "Views",
+    "counted": "{{name}} ({{count}})"
   },
   "apps": {
     "title": "Applications ({{count}})",
@@ -156,7 +162,9 @@
     "outdated": "This session was opened before application management existed: close it and open a new one to see your OVH applications.",
     "deleteTitle": "Delete this application at OVH?",
     "deleteMessage": "{{name}} will be deleted at OVH. Every consumer key of this application is revoked, so every server using it stops working. This cannot be undone.",
-    "dependents": "{{count}} API access(es) depend on it.",
-    "counting": "Counting the accesses that depend on it…"
+    "counting": "Counting the accesses that depend on it…",
+    "dependents_one": "{{count}} API access depends on it.",
+    "dependents_other": "{{count}} API accesses depend on it.",
+    "dependentsUnknown": "The accesses that depend on it could not be counted."
   }
 }

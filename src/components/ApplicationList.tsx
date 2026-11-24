@@ -6,8 +6,8 @@ import { mapWithLimit } from "../api/map-with-limit";
 import {
   applicationViews,
   entryName,
+  rememberEntry,
   removeEntry,
-  upsertEntry,
   type ApplicationView,
   type KeyringEntry,
 } from "../core/keyring";
@@ -115,7 +115,7 @@ export function ApplicationList({ session, onSessionLost, onDeleted, onCount }: 
 
   function addSecret(application: ApplicationView, applicationSecret: string, label: string) {
     store(
-      upsertEntry(loadKeyring(), {
+      rememberEntry(loadKeyring(), {
         applicationKey: application.applicationKey,
         applicationSecret,
         label,
@@ -194,7 +194,7 @@ export function ApplicationList({ session, onSessionLost, onDeleted, onCount }: 
         <AddApplication
           region={region}
           onSave={(entry) => {
-            store(upsertEntry(loadKeyring(), entry));
+            store(rememberEntry(loadKeyring(), entry));
             setAdding(false);
           }}
           onCancel={() => setAdding(false)}

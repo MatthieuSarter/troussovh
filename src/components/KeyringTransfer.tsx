@@ -31,7 +31,15 @@ export function KeyringTransfer({ onChanged }: KeyringTransferProps) {
     if (file === undefined) {
       return;
     }
-    const parsed = parseImport(await file.text());
+    let text: string;
+    try {
+      text = await file.text();
+    } catch {
+      // The file was moved or deleted after it was picked, or the browser denied reading it.
+      setOutcome({ ok: false, error: { kind: "unreadable" } });
+      return;
+    }
+    const parsed = parseImport(text);
     if (!parsed.ok) {
       setOutcome(parsed);
       return;
@@ -72,7 +80,12 @@ export function KeyringTransfer({ onChanged }: KeyringTransferProps) {
       <p className="hint">{t("keyring.exportHint")}</p>
       {outcome?.ok === true && (
         <p>
-          <output>{t("keyring.imported", { added: outcome.added, updated: outcome.updated })}</output>
+          <output>
+            {t("keyring.imported", {
+              added: t("keyring.importedAdded", { count: outcome.added }),
+              updated: t("keyring.importedUpdated", { count: outcome.updated }),
+            })}
+          </output>
         </p>
       )}
       {outcome?.ok === false && (

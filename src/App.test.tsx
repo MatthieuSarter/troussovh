@@ -131,3 +131,13 @@ test("switches between the accesses and the applications, with both counts", asy
   expect(applicationsTab).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("article", { name: "troussovh" })).toBeVisible();
 });
+
+test("a tab shows no count until its list is loaded", async () => {
+  renderApp({
+    "GET /auth/currentCredential": { json: session },
+    "GET /me/api/credential": { status: 500, json: { message: "boom" } },
+    "GET /me/api/application": { json: [] },
+  });
+  expect(await screen.findByRole("button", { name: "Applications (1)" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "API accesses" })).toBeInTheDocument();
+});

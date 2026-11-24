@@ -107,6 +107,11 @@ export function App({ fetchFn = defaultFetch, openUrl = openInNewTab }: AppProps
     setNotice(undefined);
   }
 
+  /** A tab's name, with its count once its list is loaded. */
+  function tabLabel(key: "tabs.accesses" | "tabs.applications", count: number | null): string {
+    return count === null ? t(key) : t("tabs.counted", { name: t(key), count });
+  }
+
   let content = null;
   if (!restoring && session === null) {
     const noticeProps = notice === undefined ? {} : { notice };
@@ -119,6 +124,9 @@ export function App({ fetchFn = defaultFetch, openUrl = openInNewTab }: AppProps
         onWaitingChange={setValidating}
         onOpened={(opened) => {
           setNotice(undefined);
+          // A new session starts uncounted: the previous session's counts would be stale.
+          setAccessCount(null);
+          setApplicationCount(null);
           setSession(opened);
         }}
       />
@@ -128,10 +136,10 @@ export function App({ fetchFn = defaultFetch, openUrl = openInNewTab }: AppProps
       <>
         <nav className="tabs" aria-label={t("tabs.label")}>
           <button type="button" aria-pressed={tab === "accesses"} onClick={() => setTab("accesses")}>
-            {t("tabs.accesses", { count: accessCount ?? 0 })}
+            {tabLabel("tabs.accesses", accessCount)}
           </button>
           <button type="button" aria-pressed={tab === "applications"} onClick={() => setTab("applications")}>
-            {t("tabs.applications", { count: applicationCount ?? 0 })}
+            {tabLabel("tabs.applications", applicationCount)}
           </button>
         </nav>
         {/* Both stay mounted so both counts are right from the start. */}
