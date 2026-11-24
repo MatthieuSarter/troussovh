@@ -11,7 +11,7 @@ export function describeError(error: unknown, t: TFunction): string {
   if (error instanceof OvhApiError && error.kind !== "unknown") {
     return t(`errors.${error.kind}`);
   }
-  return t("errors.unknown", { message: error instanceof Error ? error.message : String(error) });
+  return t("errors.unknown", { message: error instanceof Error ? error.message : JSON.stringify(error) });
 }
 
 /** An admin key OVH no longer accepts (expired, revoked elsewhere): the session is over, not a failure to show. */

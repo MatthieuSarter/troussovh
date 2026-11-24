@@ -251,9 +251,11 @@ export function CreateAccess({ session, openUrl, onDone, onCancel, onSessionLost
           <div className="step">{t("create.waitingStep")}</div>
           <h2 id="create-title">{t("create.waitingTitle")}</h2>
           <p className="warn">{t("create.unlimited")}</p>
-          <p role="status">
-            <span className="spinner" aria-hidden="true" />
-            {t("create.waiting")}
+          <p>
+            <output>
+              <span className="spinner" aria-hidden="true" />
+              {t("create.waiting")}
+            </output>
           </p>
           <div className="actions">
             <button type="button" className="btn" onClick={() => openUrl(phase.validationUrl)}>

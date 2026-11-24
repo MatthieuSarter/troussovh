@@ -24,11 +24,14 @@ const MAX_IN_FLIGHT = 5;
 async function mapWithLimit<T, R>(items: readonly T[], limit: number, task: (item: T) => Promise<R>): Promise<R[]> {
   const results: R[] = Array.from({ length: items.length });
   let next = 0;
-  async function worker() {
-    while (next < items.length) {
-      const index = next++;
-      results[index] = await task(items[index] as T);
+  // Each worker takes the next item once its previous one is done.
+  async function worker(): Promise<void> {
+    if (next >= items.length) {
+      return;
     }
+    const index = next++;
+    results[index] = await task(items[index] as T);
+    return worker();
   }
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
   return results;
@@ -107,9 +110,11 @@ export function AccessList({ session, onSessionLost, onCreate, refreshToken }: A
 
   if (state.name === "loading") {
     return (
-      <p role="status">
-        <span className="spinner" aria-hidden="true" />
-        {t("list.loading")}
+      <p>
+        <output>
+          <span className="spinner" aria-hidden="true" />
+          {t("list.loading")}
+        </output>
       </p>
     );
   }

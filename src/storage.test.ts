@@ -52,7 +52,7 @@ describe("admin consumer key", () => {
     } as Storage;
     saveAdminKey("CK", fake);
     expect(loadAdminKey(fake)).toBe("CK");
-    expect(sessionStorage.length).toBe(0);
+    expect(sessionStorage).toHaveLength(0);
   });
 });
 

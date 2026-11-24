@@ -41,7 +41,8 @@ export async function waitForValidation(client: OvhClient, options: WaitOptions 
     now = Date.now,
   } = options;
   const start = now();
-  for (;;) {
+  // One poll, then the next one after a pause: polls are sequential by nature.
+  async function poll(): Promise<Credential> {
     if (signal?.aborted) {
       throw new ValidationError("cancelled");
     }
@@ -59,7 +60,9 @@ export async function waitForValidation(client: OvhClient, options: WaitOptions 
     if (now() - start >= timeoutMs) {
       throw new ValidationError("timeout");
     }
+    return poll();
   }
+  return poll();
 }
 
 /**

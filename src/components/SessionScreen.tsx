@@ -121,9 +121,11 @@ export function SessionScreen({ region, fetchFn, openUrl, notice, onOpened, poll
       ) : (
         <div>
           <p className="warn">{t("session.shortValidity")}</p>
-          <p role="status">
-            <span className="spinner" aria-hidden="true" />
-            {t("session.waiting")}
+          <p>
+            <output>
+              <span className="spinner" aria-hidden="true" />
+              {t("session.waiting")}
+            </output>
           </p>
           <div className="actions">
             <button type="button" className="btn" onClick={() => openUrl(phase.validationUrl)}>

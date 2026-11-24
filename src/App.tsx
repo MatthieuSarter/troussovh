@@ -79,6 +79,46 @@ export function App({ fetchFn = defaultFetch, openUrl = openInNewTab }: AppProps
     setNotice(undefined);
   }
 
+  let content = null;
+  if (!restoring && session === null) {
+    const noticeProps = notice === undefined ? {} : { notice };
+    content = (
+      <SessionScreen
+        region={region}
+        fetchFn={fetchFn}
+        openUrl={openUrl}
+        {...noticeProps}
+        onOpened={(opened) => {
+          setNotice(undefined);
+          setSession(opened);
+        }}
+      />
+    );
+  } else if (session !== null) {
+    content = (
+      <>
+        <AccessList
+          session={session}
+          onSessionLost={sessionLost}
+          onCreate={() => setCreating(true)}
+          refreshToken={refreshToken}
+        />
+        {creating && (
+          <CreateAccess
+            session={session}
+            openUrl={openUrl}
+            onDone={() => {
+              setCreating(false);
+              setRefreshToken((token) => token + 1);
+            }}
+            onCancel={() => setCreating(false)}
+            onSessionLost={sessionLost}
+          />
+        )}
+      </>
+    );
+  }
+
   return (
     <div className="app">
       <Header
@@ -87,41 +127,7 @@ export function App({ fetchFn = defaultFetch, openUrl = openInNewTab }: AppProps
         session={session}
         onCloseSession={() => void closeSession()}
       />
-      <main>
-        {restoring ? null : session === null ? (
-          <SessionScreen
-            region={region}
-            fetchFn={fetchFn}
-            openUrl={openUrl}
-            {...(notice === undefined ? {} : { notice })}
-            onOpened={(opened) => {
-              setNotice(undefined);
-              setSession(opened);
-            }}
-          />
-        ) : (
-          <>
-            <AccessList
-              session={session}
-              onSessionLost={sessionLost}
-              onCreate={() => setCreating(true)}
-              refreshToken={refreshToken}
-            />
-            {creating && (
-              <CreateAccess
-                session={session}
-                openUrl={openUrl}
-                onDone={() => {
-                  setCreating(false);
-                  setRefreshToken((token) => token + 1);
-                }}
-                onCancel={() => setCreating(false)}
-                onSessionLost={sessionLost}
-              />
-            )}
-          </>
-        )}
-      </main>
+      <main>{content}</main>
     </div>
   );
 }
