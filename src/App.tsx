@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { OvhClient } from "./api/client";
+import { AccessList } from "./components/AccessList";
 import { Header } from "./components/Header";
 import { SessionScreen } from "./components/SessionScreen";
 import { REGIONS, type RegionId } from "./core/regions";
@@ -95,14 +96,9 @@ export function App({ fetchFn = defaultFetch, openUrl = openInNewTab }: AppProps
             }}
           />
         ) : (
-          <SessionPlaceholder onSessionLost={sessionLost} />
+          <AccessList session={session} onSessionLost={sessionLost} onCreate={() => undefined} refreshToken={0} />
         )}
       </main>
     </div>
   );
-}
-
-/** Stand-in for the access list (next task). */
-function SessionPlaceholder(_props: { onSessionLost: () => void }) {
-  return null;
 }
