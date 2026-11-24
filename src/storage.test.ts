@@ -5,11 +5,15 @@ import {
   clearApp,
   loadAdminKey,
   loadApp,
+  loadKeyring,
   loadRegion,
+  migrateLegacyApp,
   saveAdminKey,
   saveApp,
+  saveKeyring,
   saveRegion,
 } from "./storage";
+import type { KeyringEntry } from "./core/keyring";
 
 beforeEach(() => {
   localStorage.clear();
@@ -105,4 +109,50 @@ test("the session storage can be named", () => {
   expect(localStorage.getItem("troussovh:app")).toBeNull();
   clearApp("session");
   expect(loadApp("session")).toBeNull();
+});
+
+describe("keyring", () => {
+  const entry: KeyringEntry = { applicationKey: "AK", applicationSecret: "AS", label: "web", region: "eu" };
+
+  test("round-trips through local storage", () => {
+    saveKeyring([entry]);
+    expect(loadKeyring()).toEqual([entry]);
+    expect(JSON.parse(localStorage.getItem("troussovh:apps") ?? "")).toEqual([entry]);
+  });
+
+  test("an unreadable keyring is empty", () => {
+    localStorage.setItem("troussovh:apps", "{");
+    expect(loadKeyring()).toEqual([]);
+    localStorage.setItem("troussovh:apps", JSON.stringify({ not: "a list" }));
+    expect(loadKeyring()).toEqual([]);
+  });
+
+  test("invalid entries are dropped", () => {
+    localStorage.setItem("troussovh:apps", JSON.stringify([entry, { applicationKey: 1 }]));
+    expect(loadKeyring()).toEqual([entry]);
+  });
+
+  test("migrates the single remembered application once", () => {
+    localStorage.setItem("troussovh:app", JSON.stringify({ applicationKey: "OLD", applicationSecret: "OS" }));
+    migrateLegacyApp("ca");
+    expect(loadKeyring()).toEqual([{ applicationKey: "OLD", applicationSecret: "OS", label: "", region: "ca" }]);
+    expect(localStorage.getItem("troussovh:app")).toBeNull();
+    migrateLegacyApp("ca");
+    expect(loadKeyring()).toHaveLength(1);
+  });
+
+  test("migration keeps an existing entry of the same key", () => {
+    saveKeyring([entry]);
+    localStorage.setItem("troussovh:app", JSON.stringify({ applicationKey: "AK", applicationSecret: "older" }));
+    migrateLegacyApp("eu");
+    expect(loadKeyring()).toEqual([entry]);
+    expect(localStorage.getItem("troussovh:app")).toBeNull();
+  });
+
+  test("migration leaves the tab's own copy alone", () => {
+    sessionStorage.setItem("troussovh:app", JSON.stringify({ applicationKey: "TAB", applicationSecret: "TS" }));
+    migrateLegacyApp("eu");
+    expect(loadKeyring()).toEqual([]);
+    expect(sessionStorage.getItem("troussovh:app")).not.toBeNull();
+  });
 });
