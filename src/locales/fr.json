@@ -1,0 +1,105 @@
+{
+  "header": {
+    "region": "Région",
+    "regions": { "eu": "Europe", "ca": "Canada", "us": "États-Unis" },
+    "language": "Langue",
+    "theme": "Thème",
+    "themes": { "light": "Clair", "dark": "Sombre", "auto": "Auto" },
+    "sessionUntil": "Session d'admin valide jusqu'à {{time}}",
+    "sessionOpen": "Session d'admin ouverte",
+    "closeSession": "Fermer la session"
+  },
+  "session": {
+    "step": "Session d'administration",
+    "title": "Connecte TroussOVH à ton compte",
+    "intro": "TroussOVH a besoin d'une application OVH (Application Key et Secret), créée une seule fois sur la page d'OVH.",
+    "createApp": "Créer une application OVH",
+    "applicationKey": "Application Key",
+    "applicationSecret": "Application Secret",
+    "remember": "Les mémoriser dans ce navigateur (la clé d'admin, elle, ne l'est jamais)",
+    "open": "Ouvrir une session chez OVH",
+    "shortValidity": "Sur la page OVH, choisis une durée courte (1 heure suffit).",
+    "waiting": "En attente de ta validation sur la page OVH…",
+    "reopen": "Rouvrir la page OVH",
+    "cancel": "Annuler",
+    "expiredNotice": "Ta session d'admin est terminée. Ouvre-en une nouvelle pour continuer."
+  },
+  "validation": {
+    "refused": "La clé a été refusée sur la page OVH.",
+    "expired": "La clé a expiré avant d'être validée.",
+    "timeout": "Aucune validation après 15 minutes : recommence.",
+    "cancelled": "Annulé."
+  },
+  "list": {
+    "title": "Accès API ({{count}})",
+    "loading": "Chargement des accès…",
+    "otherRights": "Autres droits",
+    "thisSession": "cette session",
+    "status": {
+      "validated": "Validé",
+      "pendingValidation": "En attente de validation",
+      "refused": "Refusé",
+      "expired": "Expiré"
+    },
+    "ips": "IP : {{ips}}",
+    "allIps": "IP : toutes",
+    "lastUse": "Dernier usage : {{date}}",
+    "neverUsed": "Jamais utilisé",
+    "expires": "Expire : {{date}}",
+    "neverExpires": "Expire : jamais",
+    "created": "Créé : {{date}}",
+    "application": "Application : {{name}} ({{key}})",
+    "unknownApplication": "Application : inconnue (supprimée ?)",
+    "rules": "Droits",
+    "details": "Détails",
+    "hideDetails": "Masquer les détails",
+    "revoke": "Révoquer",
+    "newAccess": "Nouvel accès"
+  },
+  "revoke": {
+    "title": "Révoquer cet accès ?",
+    "message": "L'accès n°{{id}} ({{target}}) cessera immédiatement de fonctionner, pour tous les serveurs qui l'utilisent. C'est irréversible.",
+    "confirm": "Révoquer",
+    "cancel": "Annuler"
+  },
+  "create": {
+    "step": "Nouvel accès certbot",
+    "title": "Pour quels domaines ?",
+    "zonesHint": "Zones DNS de ton compte",
+    "noZones": "Aucune zone DNS sur ce compte.",
+    "ips": "Restreindre à des IP (optionnel)",
+    "ipsHint": "Adresses ou blocs CIDR, séparés par des virgules ou des espaces. Vide : toutes les IP.",
+    "ipsInvalid": "Entrées invalides : {{entries}}",
+    "application": "Application",
+    "ownApplication": "Celle de TroussOVH",
+    "otherApplication": "Une autre application",
+    "rules": "Droits accordés",
+    "submit": "Créer et valider chez OVH",
+    "cancel": "Annuler",
+    "waitingStep": "Validation",
+    "waitingTitle": "Valide l'accès sur la page OVH",
+    "unlimited": "Sur la page OVH, choisis la durée « Illimitée » : sinon certbot cessera de fonctionner à l'expiration de la clé.",
+    "waiting": "En attente de la validation… (la page vérifie toute seule)",
+    "reopen": "Rouvrir la page OVH",
+    "backToForm": "Retour au formulaire",
+    "resultStep": "C'est prêt",
+    "resultTitle": "Accès n°{{id}} validé",
+    "keyWarning": "La consumer key ne sera plus jamais affichée : copie-la maintenant.",
+    "iniFile": "Fichier {{path}} (droits 600) :",
+    "command": "Commande type :",
+    "close": "Terminé"
+  },
+  "copy": {
+    "copy": "Copier",
+    "copied": "Copié",
+    "failed": "La copie a échoué : le texte est sélectionné, fais Ctrl+C.",
+    "download": "Télécharger {{name}}"
+  },
+  "errors": {
+    "network": "Impossible de joindre l'API OVH. Vérifie ta connexion.",
+    "invalidCredential": "OVH a refusé les clés (Application Key/Secret erronée, ou clé qui n'est plus valide).",
+    "notGranted": "Cette clé n'a pas le droit de faire cet appel.",
+    "notFound": "OVH ne trouve pas cet objet.",
+    "unknown": "Erreur de l'API OVH : {{message}}"
+  }
+}
