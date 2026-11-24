@@ -9,7 +9,7 @@ can still override; **(builder's call)** = left open on purpose.
 
 **TroussOVH** is a small, good-looking web client for the OVHcloud API. For now it does one job: manage the API
 credentials (`OVH_APPLICATION_KEY` / `OVH_APPLICATION_SECRET` / `OVH_CONSUMER_KEY`) that certbot's `dns-ovh` plugin
-needs to answer DNS-01 challenges for domains hosted at OVH **(owner)**. The name plays on *trousseau* (a key ring)
+needs to answer DNS-01 challenges for domains hosted at OVH **(owner)**. The name plays on _trousseau_ (a key ring)
 **(owner)**.
 
 It ships as **one standalone HTML file**, so it is easy to use and to distribute: download it from the GitHub or GitLab
@@ -34,7 +34,7 @@ registries or any other identifying element of the owner's private infrastructur
 
 - Editing an existing access (e.g. changing its allowed IPs), even though `PUT /me/api/credential/{id}` allows it
   **(Claude's call, accepted)**. Add it when the need shows up.
-- Creating OVH *applications* (AK/AS): the API has no route for it (`/me/api/application` is GET/DELETE only). The user
+- Creating OVH _applications_ (AK/AS): the API has no route for it (`/me/api/application` is GET/DELETE only). The user
   creates them once on OVH's "create application" page; TroussOVH links to it.
 - OAuth2 service accounts / IAM policies: certbot's plugin is driven by AK/AS/CK, which is what the owner asked for.
 - Any other OVH feature (DNS record editing, billing, ...). The name leaves room for it later; v1 does not.
@@ -179,12 +179,12 @@ registries or any other identifying element of the owner's private infrastructur
 
 ## 8. Approaches considered
 
-| Option | Trade-off | Outcome |
-|---|---|---|
-| React + TS + Vite, single-file build | Owner's usual PWA stack, readable components; ~200 KB file, irrelevant locally | **Chosen (owner)** |
-| TypeScript without framework + Vite | Tiny file, no runtime deps; hand-rolled rendering, i18n and async states | Rejected |
-| Preact | React-compatible at 4 KB; departs from the owner's stack for a size gain that does not matter here | Rejected |
-| Hand-written HTML, no build | Incompatible with lint/typing/coverage tooling | Rejected |
+| Option                               | Trade-off                                                                                          | Outcome            |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------- | ------------------ |
+| React + TS + Vite, single-file build | Owner's usual PWA stack, readable components; ~200 KB file, irrelevant locally                     | **Chosen (owner)** |
+| TypeScript without framework + Vite  | Tiny file, no runtime deps; hand-rolled rendering, i18n and async states                           | Rejected           |
+| Preact                               | React-compatible at 4 KB; departs from the owner's stack for a size gain that does not matter here | Rejected           |
+| Hand-written HTML, no build          | Incompatible with lint/typing/coverage tooling                                                     | Rejected           |
 
 Admin-key storage: A (nothing stored) / **B (AK/AS remembered, admin CK per session — chosen by owner)** / C (all
 stored, encrypted with a passphrase).

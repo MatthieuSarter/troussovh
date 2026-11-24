@@ -1,0 +1,31 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "group:all"],
+  "semanticCommits": "enabled",
+  "commitMessageAction": "⬆️ update",
+  "rangeStrategy": "bump",
+  "github-actions": {
+    "description": "It looks the actions up on GitHub: the public/workflows tags are read from the Forgejo by the customManagers",
+    "enabled": false
+  },
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "description": "fix for a security update (vulnerability from osv.dev, the Forgejo has no alerts), kept in the group:all PR (Renovate gives it its own PR by default): a grouped commit takes the highest type of its updates, so it is a fix as soon as one is a security update. Highest fixed version, as the other updates of the group",
+    "groupName": "all dependencies",
+    "groupSlug": "all",
+    "vulnerabilityFixStrategy": "highest",
+    "semanticCommitType": "fix"
+  },
+  "packageRules": [
+    {
+      "description": "chore for every update, which python-semantic-release ignores: a dependency update does not trigger a release (a security update does, see vulnerabilityAlerts)",
+      "matchPackageNames": ["*"],
+      "semanticCommitType": "chore"
+    },
+    {
+      "description": "The Node.js version (engines, .nvmrc, node image) is bumped on purpose (bump-node-version skill), not to the latest release",
+      "matchPackageNames": ["node"],
+      "enabled": false
+    }
+  ]
+}

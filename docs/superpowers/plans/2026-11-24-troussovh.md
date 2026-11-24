@@ -18,16 +18,16 @@ into one HTML file.
 
 ## Global Constraints
 
-- Public repository: no reference to the owner's private forge domain, private registries (Nexus...) or other private
+- Public repository: no reference to the owner's private forge domain, private registries or other private
   infrastructure anywhere, lockfile included. `package-lock.json` must resolve to `https://registry.npmjs.org/` only.
 - No runtime resource from another server; the only network traffic is to the OVH API hosts of `REGIONS`.
 - Region table (all three verified CORS-enabled for `Origin: null` on 2026-11-24):
 
-  | id | apiBase | createAppUrl | certbotEndpoint |
-  |---|---|---|---|
-  | `eu` | `https://eu.api.ovh.com/1.0` | `https://eu.api.ovh.com/createApp/` | `ovh-eu` |
-  | `ca` | `https://ca.api.ovh.com/1.0` | `https://ca.api.ovh.com/createApp/` | `ovh-ca` |
-  | `us` | `https://api.us.ovhcloud.com/1.0` | `https://api.us.ovhcloud.com/createApp/` | `ovh-us` |
+  | id   | apiBase                           | createAppUrl                             | certbotEndpoint |
+  | ---- | --------------------------------- | ---------------------------------------- | --------------- |
+  | `eu` | `https://eu.api.ovh.com/1.0`      | `https://eu.api.ovh.com/createApp/`      | `ovh-eu`        |
+  | `ca` | `https://ca.api.ovh.com/1.0`      | `https://ca.api.ovh.com/createApp/`      | `ovh-ca`        |
+  | `us` | `https://api.us.ovhcloud.com/1.0` | `https://api.us.ovhcloud.com/createApp/` | `ovh-us`        |
 
 - Signature: `"$1$" + sha1_hex(AS + "+" + CK + "+" + METHOD + "+" + fullUrl + "+" + body + "+" + timestamp)`;
   timestamp = local seconds + delta from `GET /auth/time` (unsigned).
@@ -60,12 +60,14 @@ into one HTML file.
 ### Task 1: Project scaffold and single-file build
 
 **Files:**
+
 - Create: `package.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `src/main.tsx`, `src/App.tsx` (placeholder),
   `src/core/csp.ts`, `src/core/regions.ts`, `src/core/csp.test.ts`, `.oxlintrc.json`, `.oxfmtrc.json`, `LICENSE`,
   `.gitignore`, `justfile-custom.just` (+ whatever `repo-linter lint --fix` generates: `justfile`, `.just/`,
   `.githooks/`, `psr.toml`, `.psr/`, `.forgejo/workflows/`, `sonar-project.properties`, ...)
 
 **Interfaces:**
+
 - Produces:
   - `type RegionId = "eu" | "ca" | "us"`; `interface Region { id: RegionId; apiBase: string; createAppUrl: string;
     certbotEndpoint: "ovh-eu" | "ovh-ca" | "ovh-us" }`; `const REGIONS: Readonly<Record<RegionId, Region>>`;
@@ -75,9 +77,9 @@ into one HTML file.
     (`vitest run --coverage`), `lint` (`oxlint`), `format`, `format:check` (`oxfmt --check`), `typecheck` (`tsc -b`).
 
 - [ ] **Step 1:** `git init -b main`. Create `package.json` (`"name": "troussovh"`, `"private": true`,
-  `"version": "0.0.0"`, `"license": "EUPL-1.2"`, `"type": "module"`), install the stack above with npm. Copy `LICENSE`
-  (EUPL-1.2 text) from `../socquette/LICENSE`. Check: `grep -c registry.npmjs.org package-lock.json` > 0 and
-  `grep -vc registry.npmjs.org` finds no other `"resolved"` host.
+      `"version": "0.0.0"`, `"license": "EUPL-1.2"`, `"type": "module"`), install the stack above with npm. Copy `LICENSE`
+      (EUPL-1.2 text) from `../socquette/LICENSE`. Check: `grep -c registry.npmjs.org package-lock.json` > 0 and
+      `grep -vc registry.npmjs.org` finds no other `"resolved"` host.
 
 - [ ] **Step 2: Write the failing test** `src/core/csp.test.ts`
 
@@ -94,22 +96,22 @@ test("allows only the OVH API hosts and inline code", () => {
 - [ ] **Step 3:** Run `npx vitest run src/core/csp.test.ts` → FAIL (module missing).
 
 - [ ] **Step 4:** Implement `regions.ts` (values from Global Constraints) and `contentSecurityPolicy` (origins taken
-  from `new URL(apiBase).origin`, deduplicated, in region order). `'unsafe-inline'` is required because the single-file
-  build inlines the bundle; mark it `// ponytail: inline scripts allowed; per-build script hashes if ever needed`.
+      from `new URL(apiBase).origin`, deduplicated, in region order). `'unsafe-inline'` is required because the single-file
+      build inlines the bundle; mark it `// ponytail: inline scripts allowed; per-build script hashes if ever needed`.
 
 - [ ] **Step 5:** Run the test → PASS.
 
 - [ ] **Step 6:** `vite.config.ts`: plugins `react()`, `viteSingleFile()`, and a small inline plugin with
-  `apply: "build"` whose `transformIndexHtml` injects
-  `<meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(Object.values(REGIONS))}">` first in
-  `<head>` (build only: the dev server needs its own scripts). Vitest config in the same file: `environment: "jsdom"`,
-  coverage `provider: "v8"`, `include: ["src/core/**", "src/api/**", "src/storage.ts"]`, exclude `**/*.test.*`,
-  thresholds 80 for lines/functions/branches/statements, `reportsDirectory: ".reports/coverage"`, reporters
-  `text` + `lcov`. `build` script: `tsc -b && vite build && node -e "require('node:fs').renameSync('dist/index.html',
+      `apply: "build"` whose `transformIndexHtml` injects
+      `<meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(Object.values(REGIONS))}">` first in
+      `<head>` (build only: the dev server needs its own scripts). Vitest config in the same file: `environment: "jsdom"`,
+      coverage `provider: "v8"`, `include: ["src/core/**", "src/api/**", "src/storage.ts"]`, exclude `**/*.test.*`,
+      thresholds 80 for lines/functions/branches/statements, `reportsDirectory: ".reports/coverage"`, reporters
+      `text` + `lcov`. `build` script: `tsc -b && vite build && node -e "require('node:fs').renameSync('dist/index.html',
   'dist/troussovh.html')"` (`.cjs`-free: `-e` runs as CommonJS).
 
 - [ ] **Step 7:** `index.html`: `<html lang="en">`, `<meta name="color-scheme" content="light dark">`, title
-  `TroussOVH`, an inline SVG data-URI favicon (a key ring), and the pre-paint script, before any stylesheet:
+      `TroussOVH`, an inline SVG data-URI favicon (a key ring), and the pre-paint script, before any stylesheet:
 
 ```html
 <script>
@@ -122,13 +124,13 @@ test("allows only the OVH API hosts and inline code", () => {
 ```
 
 - [ ] **Step 8:** `repo-linter lint --fix` (global install), then `justfile-custom.just` with
-  `use_global_repo_linter := "true"` and only the recipes still missing among `build`, `dev`, `test`, `coverage`
-  (each calling the npm script). Fix what `--fix` leaves (`fix-repo-linter` skill). `.gitignore` must list `dist`,
-  `node_modules`, `.reports`, `.superpowers/` stays **tracked** (mockups are referenced by the spec).
+      `use_global_repo_linter := "true"` and only the recipes still missing among `build`, `dev`, `test`, `coverage`
+      (each calling the npm script). Fix what `--fix` leaves (`fix-repo-linter` skill). `.gitignore` must list `dist`,
+      `node_modules`, `.reports`, `.superpowers/` stays **tracked** (mockups are referenced by the spec).
 
 - [ ] **Step 9: Verify:** `just build` → `ls dist` shows only `troussovh.html`;
-  `grep -cE '(src|href)="(https?:)?//' dist/troussovh.html` → `0`; the file contains `Content-Security-Policy`.
-  `just lint` → no error. Open the file from disk in a browser → placeholder renders, no console error.
+      `grep -cE '(src|href)="(https?:)?//' dist/troussovh.html` → `0`; the file contains `Content-Security-Policy`.
+      `just lint` → no error. Open the file from disk in a browser → placeholder renders, no console error.
 
 - [ ] **Step 10: Commit** (after owner approval): `build: 🎉 scaffold the single-file React app`.
 
@@ -137,10 +139,12 @@ test("allows only the OVH API hosts and inline code", () => {
 ### Task 2: Pure core — rules, IPs, certbot rendering, errors, access view, signature payload
 
 **Files:**
+
 - Create: `src/core/types.ts`, `src/core/rules.ts`, `src/core/ips.ts`, `src/core/certbot.ts`, `src/core/errors.ts`,
   `src/core/accesses.ts`, `src/core/signature.ts`, and one `*.test.ts` beside each.
 
 **Interfaces:**
+
 - Produces (`src/core/types.ts`, shapes copied from the OVH API):
   - `type HttpMethod = "GET" | "POST" | "PUT" | "DELETE" | "PATCH"`; `interface AccessRule { method: HttpMethod;
     path: string }`
@@ -195,10 +199,12 @@ expect(ADMIN_RULES).toEqual([
 // ips.test.ts
 expect(parseAllowedIps("")).toEqual({ ok: true, ips: [] });
 expect(parseAllowedIps(" 203.0.113.10,198.51.100.0/24 ; 2001:db8::/32\n2001:db8::1 ")).toEqual({
-  ok: true, ips: ["203.0.113.10", "198.51.100.0/24", "2001:db8::/32", "2001:db8::1"],
+  ok: true,
+  ips: ["203.0.113.10", "198.51.100.0/24", "2001:db8::/32", "2001:db8::1"],
 });
 expect(parseAllowedIps("203.0.113.10, 203.0.113.300, 10.0.0.0/33, foo")).toEqual({
-  ok: false, invalid: ["203.0.113.300", "10.0.0.0/33", "foo"],
+  ok: false,
+  invalid: ["203.0.113.300", "10.0.0.0/33", "foo"],
 });
 expect(parseAllowedIps("2001:db8::/129")).toEqual({ ok: false, invalid: ["2001:db8::/129"] });
 
@@ -226,8 +232,14 @@ expect(classifyApiError(500, "Internal server error")).toBe("unknown");
 //   isCurrentSession true only for currentCredentialId; sortAccesses puts the session first, then newest.
 
 // signature.test.ts
-const payload = signaturePayload({ appSecret: "secret", consumerKey: "consumer", method: "GET",
-  url: "https://eu.api.ovh.com/1.0/auth/currentCredential", body: "", timestamp: 1700000000 });
+const payload = signaturePayload({
+  appSecret: "secret",
+  consumerKey: "consumer",
+  method: "GET",
+  url: "https://eu.api.ovh.com/1.0/auth/currentCredential",
+  body: "",
+  timestamp: 1700000000,
+});
 expect(payload).toBe("secret+consumer+GET+https://eu.api.ovh.com/1.0/auth/currentCredential++1700000000");
 expect(formatSignature("d796960b6b9bb94aa09ba926cd6e4a99aa1e8b01")).toBe("$1$d796960b6b9bb94aa09ba926cd6e4a99aa1e8b01");
 ```
@@ -235,10 +247,10 @@ expect(formatSignature("d796960b6b9bb94aa09ba926cd6e4a99aa1e8b01")).toBe("$1$d79
 - [ ] **Step 2:** `just test` → FAIL (modules missing).
 
 - [ ] **Step 3:** Implement. `parseAllowedIps`: split on `/[\s,;]+/`, drop empties; IPv4 = four 0–255 decimal octets,
-  optional `/0-32`; IPv6 validity via `new URL("http://[" + addr + "]")` not throwing, optional `/0-128`.
-  `classifyApiError`: `null` → network; 404 → notFound; message matches `/not been granted/i` → notGranted;
-  `/credential|application key/i` → invalidCredential; otherwise unknown. `certbotDomains`: group rules by domain from
-  the four path shapes; return the domains (first-seen order) only if every rule belongs to a complete 4-rule set.
+      optional `/0-32`; IPv6 validity via `new URL("http://[" + addr + "]")` not throwing, optional `/0-128`.
+      `classifyApiError`: `null` → network; 404 → notFound; message matches `/not been granted/i` → notGranted;
+      `/credential|application key/i` → invalidCredential; otherwise unknown. `certbotDomains`: group rules by domain from
+      the four path shapes; return the domains (first-seen order) only if every rule belongs to a complete 4-rule set.
 
 - [ ] **Step 4:** `just test` → PASS; `just coverage` → ≥ 90% on `src/core`.
 
@@ -249,10 +261,12 @@ expect(formatSignature("d796960b6b9bb94aa09ba926cd6e4a99aa1e8b01")).toBe("$1$d79
 ### Task 3: API client and validation polling
 
 **Files:**
+
 - Create: `src/api/crypto.ts`, `src/api/client.ts`, `src/api/poll.ts`, `src/api/client.test.ts`,
   `src/api/poll.test.ts`, `src/api/crypto.test.ts`
 
 **Interfaces:**
+
 - Consumes: `Region` (Task 1); types, `classifyApiError`, `ApiErrorKind`, `signaturePayload`, `formatSignature`
   (Task 2).
 - Produces:
@@ -290,7 +304,7 @@ expect(formatSignature("d796960b6b9bb94aa09ba926cd6e4a99aa1e8b01")).toBe("$1$d79
 
 - [ ] **Step 2:** `just test` → FAIL.
 - [ ] **Step 3:** Implement. Full URL = `region.apiBase + path` (paths start with `/`); JSON bodies serialized once.
-  Polling treats `OvhApiError` with status 403 as "still pending".
+      Polling treats `OvhApiError` with status 403 as "still pending".
 - [ ] **Step 4:** `just test` → PASS; `just coverage` → ≥ 90% on `src/api`.
 - [ ] **Step 5: Commit** (after owner approval): `feat(api): ✨ add the signed OVH client and validation polling`.
 
@@ -299,11 +313,13 @@ expect(formatSignature("d796960b6b9bb94aa09ba926cd6e4a99aa1e8b01")).toBe("$1$d79
 ### Task 4: Storage, i18n, theme, look
 
 **Files:**
+
 - Create: `src/storage.ts`, `src/storage.test.ts`, `src/i18n.ts`, `src/locales/{en,fr,es}.json`,
   `src/locales/locales.test.ts`, `src/theme.tsx`, `src/styles.css`
 - Modify: `src/main.tsx`
 
 **Interfaces:**
+
 - Produces:
   - `storage.ts` (each takes `storage: Storage` defaulting to `globalThis.localStorage` / `sessionStorage`):
     `loadApp(): StoredApp | null`, `saveApp(app: StoredApp): void`, `clearApp(): void`,
@@ -318,14 +334,14 @@ expect(formatSignature("d796960b6b9bb94aa09ba926cd6e4a99aa1e8b01")).toBe("$1$d79
     Translation keys namespaced by screen (`header.*`, `session.*`, `list.*`, `create.*`, `revoke.*`, `errors.*`).
 
 - [ ] **Step 1: Write the failing tests:** `storage.test.ts` (round-trips; admin key written to the session storage
-  passed in, never to the local one; corrupted `troussovh:app` JSON → `null`; unknown region → `"eu"`);
-  `locales.test.ts` (the three files have identical flattened key sets and no empty value).
+      passed in, never to the local one; corrupted `troussovh:app` JSON → `null`; unknown region → `"eu"`);
+      `locales.test.ts` (the three files have identical flattened key sets and no empty value).
 - [ ] **Step 2:** `just test` → FAIL.
 - [ ] **Step 3:** Implement. Locale files start with the keys the later tasks need (they will add more, keeping
-  parity). `styles.css`: direction A — CSS custom properties for light (paper `#f6f1e7`, ink `#2b2418`, brass
-  `#b07d2b`, card `#fffaf0`, line `#d8cbb2`, ok `#3d7a3a`, danger `#b4442f`) and a `.dark` palette (dark leather and
-  brass, builder's colors, WCAG AA contrast); titles in Fraunces 600 (`@fontsource/fraunces/latin-600.css`), body in
-  `system-ui`; key-tag card with ring (see `.superpowers/brainstorm/*/content/visual-style.html`, option A).
+      parity). `styles.css`: direction A — CSS custom properties for light (paper `#f6f1e7`, ink `#2b2418`, brass
+      `#b07d2b`, card `#fffaf0`, line `#d8cbb2`, ok `#3d7a3a`, danger `#b4442f`) and a `.dark` palette (dark leather and
+      brass, builder's colors, WCAG AA contrast); titles in Fraunces 600 (`@fontsource/fraunces/latin-600.css`), body in
+      `system-ui`; key-tag card with ring (see `.superpowers/brainstorm/*/content/visual-style.html`, option A).
 - [ ] **Step 4:** `just test` → PASS.
 - [ ] **Step 5: Commit** (after owner approval): `feat(ui): ✨ add storage, translations and the trousseau theme`.
 
@@ -334,11 +350,13 @@ expect(formatSignature("d796960b6b9bb94aa09ba926cd6e4a99aa1e8b01")).toBe("$1$d79
 ### Task 5: Header and admin session
 
 **Files:**
+
 - Create: `src/components/Header.tsx`, `src/components/SessionScreen.tsx`, `src/session.ts`,
   `src/components/SessionScreen.test.tsx`
 - Modify: `src/App.tsx`
 
 **Interfaces:**
+
 - Consumes: `OvhClient`, `waitForValidation`, `ValidationError`, `ADMIN_RULES`, storage functions, `useTheme`.
 - Produces:
   - `App` props: `{ fetchFn?: typeof fetch; openUrl?: (url: string) => void }` (defaults `globalThis.fetch`,
@@ -350,18 +368,18 @@ expect(formatSignature("d796960b6b9bb94aa09ba926cd6e4a99aa1e8b01")).toBe("$1$d79
     onCloseSession(): void }` (region select disabled while a session is open).
 
 - [ ] **Step 1: Write the failing test** `SessionScreen.test.tsx`: fill AK/AS, click "open session" → fake fetch
-  receives `POST /auth/credential` with `ADMIN_RULES`; `openUrl` is called with the returned `validationUrl`; once
-  `/auth/currentCredential` answers `validated`, `onOpened` is called and the CK is in `sessionStorage`; with
-  "remember" unchecked, `troussovh:app` is absent from `localStorage`.
+      receives `POST /auth/credential` with `ADMIN_RULES`; `openUrl` is called with the returned `validationUrl`; once
+      `/auth/currentCredential` answers `validated`, `onOpened` is called and the CK is in `sessionStorage`; with
+      "remember" unchecked, `troussovh:app` is absent from `localStorage`.
 - [ ] **Step 2:** Run → FAIL.
 - [ ] **Step 3:** Implement per spec §5.1: remembered AK/AS prefilled; link to `region.createAppUrl`; hint to pick a
-  short validity on the OVH page; waiting state with cancel; `ValidationError` reasons shown via `errors.*`. `App`
-  restores a session from `loadAdminKey()` + `loadApp()` by calling `currentCredential()` (failure → clear key,
-  session screen). Header: logo "Trouss**OVH**", region / language / theme (light, dark, auto) selectors, remaining
-  validity (`expiration`, local time), "close session" → `deleteCredential(ownId)` then `clearAdminKey()` (clear even
-  if the delete fails).
+      short validity on the OVH page; waiting state with cancel; `ValidationError` reasons shown via `errors.*`. `App`
+      restores a session from `loadAdminKey()` + `loadApp()` by calling `currentCredential()` (failure → clear key,
+      session screen). Header: logo "Trouss**OVH**", region / language / theme (light, dark, auto) selectors, remaining
+      validity (`expiration`, local time), "close session" → `deleteCredential(ownId)` then `clearAdminKey()` (clear even
+      if the delete fails).
 - [ ] **Step 4:** Run → PASS. Manual check with a real OVH account: open a session, reload the tab (session kept),
-  close the tab and reopen the file (session gone, AK/AS remembered).
+      close the tab and reopen the file (session gone, AK/AS remembered).
 - [ ] **Step 5: Commit** (after owner approval): `feat(session): ✨ open and close the admin session`.
 
 ---
@@ -369,11 +387,13 @@ expect(formatSignature("d796960b6b9bb94aa09ba926cd6e4a99aa1e8b01")).toBe("$1$d79
 ### Task 6: Access list, details and revoke
 
 **Files:**
+
 - Create: `src/components/AccessList.tsx`, `src/components/AccessTag.tsx`, `src/components/RevokeDialog.tsx`,
   `src/components/AccessList.test.tsx`
 - Modify: `src/App.tsx`
 
 **Interfaces:**
+
 - Consumes: `AdminSession`, `toAccessView`, `sortAccesses`, `AccessView`, `OvhApiError`.
 - Produces: `AccessList` props `{ session: AdminSession; onSessionLost(): void; onCreate(): void; refreshToken:
   number }` (bumping `refreshToken` reloads the list).
@@ -386,9 +406,9 @@ expect(formatSignature("d796960b6b9bb94aa09ba926cd6e4a99aa1e8b01")).toBe("$1$d79
   - **session lost:** the list call answers 403 `This credential is not valid` → `onSessionLost` called.
 - [ ] **Step 2:** Run → FAIL.
 - [ ] **Step 3:** Implement: fetch ids, then details + application with at most 5 requests in flight; grid of key tags
-  (status, id, IPs or "all", last use, expiration "never" when null, dates via `Intl.DateTimeFormat` in the UI
-  language); "Details" expands rules, application name/key, creation date; the trailing dashed "New access" tag calls
-  `onCreate`. `App`: `onSessionLost` → `clearAdminKey()`, session screen with `notice="expired"`.
+      (status, id, IPs or "all", last use, expiration "never" when null, dates via `Intl.DateTimeFormat` in the UI
+      language); "Details" expands rules, application name/key, creation date; the trailing dashed "New access" tag calls
+      `onCreate`. `App`: `onSessionLost` → `clearAdminKey()`, session screen with `notice="expired"`.
 - [ ] **Step 4:** Run → PASS. Manual check: revoke a throwaway access on a real account.
 - [ ] **Step 5: Commit** (after owner approval): `feat(list): ✨ list, detail and revoke accesses`.
 
@@ -397,10 +417,12 @@ expect(formatSignature("d796960b6b9bb94aa09ba926cd6e4a99aa1e8b01")).toBe("$1$d79
 ### Task 7: Create a certbot access
 
 **Files:**
+
 - Create: `src/components/CreateAccess.tsx`, `src/components/CopyBlock.tsx`, `src/components/CreateAccess.test.tsx`
 - Modify: `src/App.tsx`
 
 **Interfaces:**
+
 - Consumes: `AdminSession`, `OvhClient`, `certbotRules`, `parseAllowedIps`, `renderOvhIni`, `renderCertbotCommand`,
   `waitForValidation`, `ValidationError`, `Region`.
 - Produces: `CreateAccess` props `{ session: AdminSession; region: Region; stored: StoredApp; openUrl(url: string):
@@ -417,14 +439,14 @@ expect(formatSignature("d796960b6b9bb94aa09ba926cd6e4a99aa1e8b01")).toBe("$1$d79
   - a refused validation shows the refused message and lets the user go back to the form.
 - [ ] **Step 2:** Run → FAIL.
 - [ ] **Step 3:** Implement per spec §5.3 (three steps: form → waiting → result) in a native `<dialog>`. Polling uses
-  `session.client`'s region with the new CK and the chosen app's AS (`new OvhClient({ ...,
+      `session.client`'s region with the new CK and the chosen app's AS (`new OvhClient({ ...,
   consumerKey })`). `CopyBlock`: `<pre>` + "Copy" (`navigator.clipboard.writeText`, on failure select the text and
-  say "press Ctrl+C") + optional "Download" (`Blob` + `<a download>`). Closing the result calls `onDone` (list
-  refreshes).
+      say "press Ctrl+C") + optional "Download" (`Blob` + `<a download>`). Closing the result calls `onDone` (list
+      refreshes).
 - [ ] **Step 4:** Run → PASS; `just coverage` ≥ 80% (target 90%).
 - [ ] **Step 5: Manual end-to-end check (owner's machine):** create an access for one real domain, put the `ovh.ini`
-  on a host and run `certbot certonly --dns-ovh --dry-run ...` → success with these minimal rules; note the
-  `certbot` / `certbot-dns-ovh` / `dns-lexicon` versions used.
+      on a host and run `certbot certonly --dns-ovh --dry-run ...` → success with these minimal rules; note the
+      `certbot` / `certbot-dns-ovh` / `dns-lexicon` versions used.
 - [ ] **Step 6: Commit** (after owner approval): `feat(create): ✨ create certbot accesses with minimal rights`.
 
 ---
@@ -432,27 +454,29 @@ expect(formatSignature("d796960b6b9bb94aa09ba926cd6e4a99aa1e8b01")).toBe("$1$d79
 ### Task 8: Documentation and release pipeline
 
 **Files:**
+
 - Create: `README.md`, `AGENTS.md`, `docs/architecture.md`, `docs/development.md`, `docs/configuration.md`,
   `docs/user-guide.md`
 - Create/Modify: `.forgejo/workflows/release.yaml` (custom), `repo-linter.toml`
 
 **Interfaces:**
+
 - Consumes: the generated `release.yaml` from Task 1 (check → sonar → psr release → sync jobs).
 
 - [ ] **Step 1:** Docs. README: what it does, screenshot-free quick start (download `troussovh.html` from the GitHub
-  or GitLab releases, open it, create an OVH application, open a session), "unofficial, not affiliated with OVHcloud".
-  `docs/user-guide.md`: session flow (short validity), creating an access ("Unlimited" validity, the CK is shown only
-  once), `ovh.ini` permissions (600), revoke, the Chromium shared-`file://`-storage note (spec §5.1), the minimum
-  `dns-lexicon` version (the one that queries `/domain/zone/{domain}/status` directly; find it in the dns-lexicon
-  changelog and confirm against Task 7 Step 5). `docs/configuration.md`: nothing to configure besides the UI;
-  storage keys. `docs/architecture.md`: core / api / components split, single-file build, CSP. `docs/development.md`:
-  just recipes, tests, coverage, release. `AGENTS.md` (agent-only, concise, like Socquette's): spec + plan paths;
-  public-project rule; `src/core` stays pure; every user-visible string goes through the locale files (en/fr/es parity
-  test); quality gate `just lint`, `just test`, `just coverage`.
+      or GitLab releases, open it, create an OVH application, open a session), "unofficial, not affiliated with OVHcloud".
+      `docs/user-guide.md`: session flow (short validity), creating an access ("Unlimited" validity, the CK is shown only
+      once), `ovh.ini` permissions (600), revoke, the Chromium shared-`file://`-storage note (spec §5.1), the minimum
+      `dns-lexicon` version (the one that queries `/domain/zone/{domain}/status` directly; find it in the dns-lexicon
+      changelog and confirm against Task 7 Step 5). `docs/configuration.md`: nothing to configure besides the UI;
+      storage keys. `docs/architecture.md`: core / api / components split, single-file build, CSP. `docs/development.md`:
+      just recipes, tests, coverage, release. `AGENTS.md` (agent-only, concise, like Socquette's): spec + plan paths;
+      public-project rule; `src/core` stays pure; every user-visible string goes through the locale files (en/fr/es parity
+      test); quality gate `just lint`, `just test`, `just coverage`.
 
 - [ ] **Step 2:** CI. Copy the generated `release.yaml` and add a `release-assets` job, `needs: [release, sync]`,
-  `if: needs.release.outputs.new-version == 'true'`: checkout tag `v${version}`, `npm ci`, `npm run build`, then
-  attach `dist/troussovh.html`:
+      `if: needs.release.outputs.new-version == 'true'`: checkout tag `v${version}`, `npm ci`, `npm run build`, then
+      attach `dist/troussovh.html`:
   - forge release: same API calls as Socquette's `binaries` job (`${{ forgejo.server_url }}/api/v1/...`,
     `secrets.RELEASE_TOKEN`);
   - GitHub: `POST https://api.github.com/repos/${{ vars.SYNC_GITHUB_USER }}/${{ forgejo.event.repository.name }}/releases`
@@ -460,11 +484,11 @@ expect(formatSignature("d796960b6b9bb94aa09ba926cd6e4a99aa1e8b01")).toBe("$1$d79
     (`secrets.SYNC_GITHUB_TOKEN`);
   - GitLab: project `${{ vars.SYNC_GITLAB_USER }}/<repo>` URL-encoded; `POST /api/v4/projects/:id/uploads`, then
     `POST /api/v4/projects/:id/releases` with `assets.links` to the uploaded file (`secrets.SYNC_GITLAB_TOKEN`).
-  Add `release.yaml` to `[rules_settings.forgejo-workflows] excluded_files` in `repo-linter.toml` (the owner's rule
-  for custom workflows replacing a standard one). No private host name in the file: only `forgejo.server_url`,
-  `vars.*`, `secrets.*` and public api.github.com / gitlab.com URLs.
+    Add `release.yaml` to `[rules_settings.forgejo-workflows] excluded_files` in `repo-linter.toml` (the owner's rule
+    for custom workflows replacing a standard one). No private host name in the file: only `forgejo.server_url`,
+    `vars.*`, `secrets.*` and public api.github.com / gitlab.com URLs.
 
-- [ ] **Step 3: Verify:** `just lint` → no error; `git grep -nIiE "matts\.casa|nexus"` → no match (lockfile
-  included); `actionlint`-style dry read of the workflow by the owner before the first release.
+- [ ] **Step 3: Verify:** `just lint` → no error; `git grep -nIiE "$PRIVATE_PATTERN"` (the private domains, kept outside the repository) → no match (lockfile
+      included); `actionlint`-style dry read of the workflow by the owner before the first release.
 - [ ] **Step 4: Commit** (after owner approval): `docs: 📝 add the project documentation` and
-  `ci(release): 👷 attach troussovh.html to the GitHub and GitLab releases`.
+      `ci(release): 👷 attach troussovh.html to the GitHub and GitLab releases`.
