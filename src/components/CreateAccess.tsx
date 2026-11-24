@@ -4,8 +4,10 @@ import { useTranslation } from "react-i18next";
 import { waitForValidation } from "../api/poll";
 import { renderCertbotCommand, renderOvhIni } from "../core/certbot";
 import { parseAllowedIps } from "../core/ips";
+import { entriesForRegion, entryName } from "../core/keyring";
 import { certbotRules } from "../core/rules";
 import type { AdminSession } from "../session";
+import { loadKeyring } from "../storage";
 import { CopyBlock } from "./CopyBlock";
 import { describeError, isSessionLost } from "./describe-error";
 import { formatRules } from "./format-rules";
@@ -38,6 +40,9 @@ type Phase =
 
 const CREDENTIALS_PATH = "/etc/letsencrypt/ovh.ini";
 
+/** Value of the application select meaning "type the keys". */
+const TYPED_KEYS = "typed";
+
 /** Dialog creating a certbot access: pick domains and options, validate the key at OVH, copy `ovh.ini`. */
 export function CreateAccess({ session, openUrl, onDone, onCancel, onSessionLost, pollIntervalMs }: CreateAccessProps) {
   const { t } = useTranslation();
@@ -50,6 +55,14 @@ export function CreateAccess({ session, openUrl, onDone, onCancel, onSessionLost
   const [otherApp, setOtherApp] = useState(false);
   const [otherKey, setOtherKey] = useState("");
   const [otherSecret, setOtherSecret] = useState("");
+  // Keyring entries of the session's region that can sign the new access, the session's own application aside.
+  const [keyringChoices] = useState(() =>
+    entriesForRegion(loadKeyring(), session.client.region.id).filter(
+      (entry) => entry.applicationKey !== session.client.applicationKey,
+    ),
+  );
+  const [otherChoice, setOtherChoice] = useState(keyringChoices[0]?.applicationKey ?? TYPED_KEYS);
+  const keyringEntry = keyringChoices.find((entry) => entry.applicationKey === otherChoice) ?? null;
   const [phase, setPhase] = useState<Phase>({ name: "form" });
   const { client } = session;
   // Read through a ref so a new callback from the parent does not reload the zones.
@@ -85,8 +98,8 @@ export function CreateAccess({ session, openUrl, onDone, onCancel, onSessionLost
 
   const ips = parseAllowedIps(ipsInput);
   const rules = certbotRules(domains);
-  const canSubmit =
-    domains.length > 0 && ips.ok && (!otherApp || (otherKey.trim() !== "" && otherSecret.trim() !== ""));
+  const otherReady = keyringEntry !== null || (otherKey.trim() !== "" && otherSecret.trim() !== "");
+  const canSubmit = domains.length > 0 && ips.ok && (!otherApp || otherReady);
 
   function toggle(zone: string) {
     setDomains((selected) =>
@@ -101,8 +114,12 @@ export function CreateAccess({ session, openUrl, onDone, onCancel, onSessionLost
     }
     const controller = new AbortController();
     abort.current = controller;
-    const applicationKey = otherApp ? otherKey.trim() : client.applicationKey;
-    const applicationSecret = otherApp ? otherSecret.trim() : client.applicationSecret;
+    let applicationKey = client.applicationKey;
+    let applicationSecret = client.applicationSecret;
+    if (otherApp) {
+      applicationKey = keyringEntry?.applicationKey ?? otherKey.trim();
+      applicationSecret = keyringEntry?.applicationSecret ?? otherSecret.trim();
+    }
     try {
       const requester = client.withApplication(applicationKey, applicationSecret);
       const request = await requester.requestCredential(rules, ips.ips);
@@ -206,6 +223,19 @@ export function CreateAccess({ session, openUrl, onDone, onCancel, onSessionLost
             </label>
           </fieldset>
           {otherApp && (
+            <>
+              <label htmlFor="other-choice">{t("keyring.application")}</label>
+              <select id="other-choice" value={otherChoice} onChange={(event) => setOtherChoice(event.target.value)}>
+                {keyringChoices.map((entry) => (
+                  <option key={entry.applicationKey} value={entry.applicationKey}>
+                    {entryName(entry)}
+                  </option>
+                ))}
+                <option value={TYPED_KEYS}>{t("create.typeKeys")}</option>
+              </select>
+            </>
+          )}
+          {otherApp && keyringEntry === null && (
             <>
               <label htmlFor="other-key">{t("session.applicationKey")}</label>
               <input

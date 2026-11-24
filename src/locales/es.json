@@ -95,7 +95,8 @@
     "keyWarning": "La consumer key no se volverá a mostrar nunca: cópiala ahora.",
     "iniFile": "Archivo {{path}} (permisos 600):",
     "command": "Comando de ejemplo:",
-    "close": "Terminado"
+    "close": "Terminado",
+    "typeKeys": "Escribir las claves…"
   },
   "copy": {
     "copy": "Copiar",

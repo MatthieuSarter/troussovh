@@ -8,6 +8,7 @@ import { renderCertbotCommand, renderOvhIni } from "../core/certbot";
 import { REGIONS } from "../core/regions";
 import { ADMIN_RULES, certbotRules } from "../core/rules";
 import type { CredentialStatus } from "../core/types";
+import { saveKeyring } from "../storage";
 import { fakeFetch, type FakeRoutes } from "../test-utils/fake-fetch";
 import { CreateAccess } from "./CreateAccess";
 
@@ -191,4 +192,27 @@ test("a wrong key for another application does not end the session", async () =>
   await user.click(screen.getByRole("button", { name: submitName }));
   expect(await screen.findByText(/OVH rejected the keys/)).toBeInTheDocument();
   expect(onSessionLost).not.toHaveBeenCalled();
+});
+
+test("another application can be picked from the keyring", async () => {
+  localStorage.clear();
+  saveKeyring([
+    { applicationKey: "AK", applicationSecret: "AS", label: "admin", region: "eu" },
+    { applicationKey: "WEBAK", applicationSecret: "WEBAS", label: "web", region: "eu" },
+    { applicationKey: "CAAK", applicationSecret: "CAAS", label: "canada", region: "ca" },
+  ]);
+  const user = userEvent.setup();
+  const { fake } = setup();
+  await user.click(await screen.findByRole("button", { name: "example.com" }));
+  await user.click(screen.getByRole("radio", { name: "Another application" }));
+  const select = screen.getByRole("combobox", { name: "Application" });
+  // The session's own application is the first choice, and other regions' entries are not offered.
+  expect([...select.querySelectorAll("option")].map((option) => option.textContent)).toEqual(["web", "Type keys…"]);
+  expect(select).toHaveValue("WEBAK");
+  expect(screen.queryByLabelText("Application Secret")).toBeNull();
+  await user.click(screen.getByRole("button", { name: submitName }));
+
+  expect(await screen.findByText("Access #77 validated")).toBeInTheDocument();
+  expect(fake.requests.find((call) => call.method === "POST")?.headers["x-ovh-application"]).toBe("WEBAK");
+  expect(screen.getByTestId("ovh-ini").textContent).toContain("dns_ovh_application_secret = WEBAS");
 });
