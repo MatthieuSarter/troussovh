@@ -109,5 +109,52 @@
     "notGranted": "Esta clave no tiene permiso para hacer esta llamada.",
     "notFound": "OVH no encuentra este objeto.",
     "unknown": "Error de la API de OVH: {{message}}"
+  },
+  "keyring": {
+    "application": "Aplicación",
+    "newApplication": "Nueva aplicación…",
+    "label": "Etiqueta (opcional)",
+    "forget": "Olvidar esta aplicación",
+    "forgetConfirm": "¿Olvidar {{name}}? Su secreto se borrará de este navegador.",
+    "export": "Exportar el llavero",
+    "exportHint": "El archivo contiene tus Application Secrets en claro: guárdalo en un lugar seguro.",
+    "import": "Importar un llavero (JSON)",
+    "imported": "{{added}} añadida(s), {{updated}} actualizada(s)",
+    "importErrors": {
+      "notJson": "Este archivo no es JSON.",
+      "format": "Este archivo no es un llavero de TroussOVH.",
+      "version": "Versión de llavero no compatible: {{version}}.",
+      "entry": "La entrada {{number}} no es válida."
+    }
+  },
+  "tabs": {
+    "accesses": "Accesos API ({{count}})",
+    "applications": "Aplicaciones ({{count}})"
+  },
+  "apps": {
+    "title": "Aplicaciones ({{count}})",
+    "loading": "Cargando las aplicaciones…",
+    "sourceBoth": "En OVH y en el llavero",
+    "sourceOvh": "Solo en OVH (sin secreto guardado)",
+    "sourceKeyring": "Solo en el llavero (no encontrada en esta cuenta)",
+    "key": "AK: {{key}}",
+    "status": {
+      "active": "Activa",
+      "blocked": "Bloqueada",
+      "inactive": "Inactiva",
+      "trusted": "De confianza"
+    },
+    "addSecret": "Añadir el secreto",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "deleteAtOvh": "Eliminar en OVH",
+    "forget": "Olvidar",
+    "add": "Añadir una aplicación",
+    "addTitle": "Añadir una aplicación al llavero",
+    "outdated": "Esta sesión se abrió antes de la gestión de aplicaciones: ciérrala y abre una nueva para ver tus aplicaciones OVH.",
+    "deleteTitle": "¿Eliminar esta aplicación en OVH?",
+    "deleteMessage": "{{name}} se eliminará en OVH. Todas las consumer keys de esta aplicación se revocan: todos los servidores que las usan dejan de funcionar. Es irreversible.",
+    "dependents": "{{count}} acceso(s) API dependen de ella.",
+    "counting": "Contando los accesos que dependen de ella…"
   }
 }

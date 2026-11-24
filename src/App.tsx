@@ -8,7 +8,16 @@ import { Header } from "./components/Header";
 import { SessionScreen } from "./components/SessionScreen";
 import { REGIONS, type RegionId } from "./core/regions";
 import type { AdminSession } from "./session";
-import { clearAdminKey, clearApp, loadAdminKey, loadApp, loadRegion, saveRegion, type StoredApp } from "./storage";
+import {
+  migrateLegacyApp,
+  clearAdminKey,
+  clearApp,
+  loadAdminKey,
+  loadApp,
+  loadRegion,
+  saveRegion,
+  type StoredApp,
+} from "./storage";
 
 export interface AppProps {
   fetchFn?: typeof fetch;
@@ -22,8 +31,8 @@ function openInNewTab(url: string): void {
 /** The admin key and application keys of a session to resume after a reload, if any. */
 function pendingRestore(): (StoredApp & { consumerKey: string }) | null {
   const consumerKey = loadAdminKey();
-  // This tab's own copy first: another tab may have remembered another application since.
-  const app = loadApp("session") ?? loadApp();
+  // The tab's own copy of the keys the session was opened with (another tab may have changed the keyring since).
+  const app = loadApp("session");
   return consumerKey === null || app === null ? null : { ...app, consumerKey };
 }
 
@@ -37,7 +46,11 @@ function forgetSession(): void {
 
 /** Application root: the session screen until an admin session is open, then the access screens. */
 export function App({ fetchFn = defaultFetch, openUrl = openInNewTab }: AppProps) {
-  const [regionId, setRegionId] = useState<RegionId>(loadRegion);
+  const [regionId, setRegionId] = useState<RegionId>(() => {
+    // The single application remembered by earlier versions joins the keyring before anything reads it.
+    migrateLegacyApp(loadRegion());
+    return loadRegion();
+  });
   const [session, setSession] = useState<AdminSession | null>(null);
   const [pending] = useState(pendingRestore);
   const [restoring, setRestoring] = useState(pending !== null);

@@ -3,11 +3,13 @@ import { useTranslation } from "react-i18next";
 
 import { OvhClient } from "../api/client";
 import { waitForValidation } from "../api/poll";
+import { entriesForRegion, entryName, removeEntry, upsertEntry, type KeyringEntry } from "../core/keyring";
 import type { Region } from "../core/regions";
 import { ADMIN_RULES } from "../core/rules";
 import type { AdminSession } from "../session";
-import { clearApp, loadApp, saveAdminKey, saveApp } from "../storage";
+import { loadApp, loadKeyring, saveAdminKey, saveApp, saveKeyring } from "../storage";
 import { describeError } from "./describe-error";
+import { KeyringTransfer } from "./KeyringTransfer";
 
 export interface SessionScreenProps {
   region: Region;
@@ -24,7 +26,19 @@ export interface SessionScreenProps {
 
 type Phase = { name: "form"; error?: string } | { name: "waiting"; validationUrl: string };
 
-/** First screen: enter the application keys, then validate an admin consumer key on the OVH page. */
+/** Value of the application select meaning "type new keys". */
+const NEW_APPLICATION = "new";
+
+/** The select's default: this tab's application, else the region's first keyring entry, else new keys. */
+function defaultChoice(entries: readonly KeyringEntry[]): string {
+  const tabApp = loadApp("session");
+  if (tabApp !== null && entries.some((entry) => entry.applicationKey === tabApp.applicationKey)) {
+    return tabApp.applicationKey;
+  }
+  return entries[0]?.applicationKey ?? NEW_APPLICATION;
+}
+
+/** First screen: pick an application from the keyring (or type new keys), then validate an admin key at OVH. */
 export function SessionScreen({
   region,
   fetchFn,
@@ -35,12 +49,20 @@ export function SessionScreen({
   onWaitingChange,
 }: SessionScreenProps) {
   const { t } = useTranslation();
-  const remembered = loadApp();
-  const [applicationKey, setApplicationKey] = useState(remembered?.applicationKey ?? "");
-  const [applicationSecret, setApplicationSecret] = useState(remembered?.applicationSecret ?? "");
+  const [keyring, setKeyring] = useState<KeyringEntry[]>(loadKeyring);
+  const entries = entriesForRegion(keyring, region.id);
+  const [choice, setChoice] = useState(() => defaultChoice(entries));
+  const [applicationKey, setApplicationKey] = useState("");
+  const [applicationSecret, setApplicationSecret] = useState("");
+  const [label, setLabel] = useState("");
   const [remember, setRemember] = useState(true);
   const [phase, setPhase] = useState<Phase>({ name: "form" });
   const abort = useRef<AbortController | null>(null);
+
+  // A choice that no longer exists (region changed, entry forgotten, import) falls back to the default.
+  const selected = entries.find((entry) => entry.applicationKey === choice) ?? null;
+  const effectiveChoice = selected === null && choice !== NEW_APPLICATION ? defaultChoice(entries) : choice;
+  const entry = entries.find((item) => item.applicationKey === effectiveChoice) ?? null;
 
   useEffect(() => () => abort.current?.abort(), []);
 
@@ -54,7 +76,10 @@ export function SessionScreen({
     event.preventDefault();
     const controller = new AbortController();
     abort.current = controller;
-    const app = { applicationKey: applicationKey.trim(), applicationSecret: applicationSecret.trim() };
+    const app =
+      entry === null
+        ? { applicationKey: applicationKey.trim(), applicationSecret: applicationSecret.trim() }
+        : { applicationKey: entry.applicationKey, applicationSecret: entry.applicationSecret };
     try {
       const client = new OvhClient({ region, ...app, fetchFn });
       const request = await client.requestCredential(ADMIN_RULES);
@@ -66,12 +91,10 @@ export function SessionScreen({
         ...(pollIntervalMs === undefined ? {} : { intervalMs: pollIntervalMs }),
       });
       // Always kept for this tab, like the admin key: a reload resumes with these very keys, even if another tab
-      // remembered other ones.
+      // changed the keyring meanwhile.
       saveApp(app, "session");
-      if (remember) {
-        saveApp(app);
-      } else {
-        clearApp();
+      if (entry === null && remember) {
+        saveKeyring(upsertEntry(loadKeyring(), { ...app, label: label.trim(), region: region.id }));
       }
       saveAdminKey(request.consumerKey);
       onOpened({ client: admin, credential });
@@ -87,6 +110,16 @@ export function SessionScreen({
     setPhase({ name: "form" });
   }
 
+  function forget() {
+    if (entry === null || !globalThis.confirm(t("keyring.forgetConfirm", { name: entryName(entry) }))) {
+      return;
+    }
+    const remaining = removeEntry(loadKeyring(), entry.region, entry.applicationKey);
+    saveKeyring(remaining);
+    setKeyring(remaining);
+    setChoice(defaultChoice(entriesForRegion(remaining, region.id)));
+  }
+
   return (
     <section className="panel">
       <div className="step">{t("session.step")}</div>
@@ -99,42 +132,72 @@ export function SessionScreen({
         </a>
       </p>
       {phase.name === "form" ? (
-        <form onSubmit={(event) => void open(event)}>
-          <label htmlFor="application-key">{t("session.applicationKey")}</label>
-          <input
-            id="application-key"
-            type="text"
-            autoComplete="off"
-            spellCheck={false}
-            required
-            value={applicationKey}
-            onChange={(event) => setApplicationKey(event.target.value)}
-          />
-          <label htmlFor="application-secret">{t("session.applicationSecret")}</label>
-          <input
-            id="application-secret"
-            type="password"
-            autoComplete="off"
-            required
-            value={applicationSecret}
-            onChange={(event) => setApplicationSecret(event.target.value)}
-          />
-          <label className="check">
-            <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
-            {t("session.remember")}
-          </label>
-          <p className="hint">{t("session.shortValidity")}</p>
-          {phase.error !== undefined && (
-            <p className="error" role="alert">
-              {phase.error}
-            </p>
-          )}
-          <div className="actions">
-            <button type="submit" className="btn primary">
-              {t("session.open")}
-            </button>
-          </div>
-        </form>
+        <>
+          <form onSubmit={(event) => void open(event)}>
+            <label htmlFor="application-choice">{t("keyring.application")}</label>
+            <select id="application-choice" value={effectiveChoice} onChange={(event) => setChoice(event.target.value)}>
+              {entries.map((item) => (
+                <option key={item.applicationKey} value={item.applicationKey}>
+                  {entryName(item)}
+                </option>
+              ))}
+              <option value={NEW_APPLICATION}>{t("keyring.newApplication")}</option>
+            </select>
+            {entry === null ? (
+              <>
+                <label htmlFor="application-key">{t("session.applicationKey")}</label>
+                <input
+                  id="application-key"
+                  type="text"
+                  autoComplete="off"
+                  spellCheck={false}
+                  required
+                  value={applicationKey}
+                  onChange={(event) => setApplicationKey(event.target.value)}
+                />
+                <label htmlFor="application-secret">{t("session.applicationSecret")}</label>
+                <input
+                  id="application-secret"
+                  type="password"
+                  autoComplete="off"
+                  required
+                  value={applicationSecret}
+                  onChange={(event) => setApplicationSecret(event.target.value)}
+                />
+                <label htmlFor="application-label">{t("keyring.label")}</label>
+                <input
+                  id="application-label"
+                  type="text"
+                  autoComplete="off"
+                  value={label}
+                  onChange={(event) => setLabel(event.target.value)}
+                />
+                <label className="check">
+                  <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
+                  {t("session.remember")}
+                </label>
+              </>
+            ) : (
+              <div className="actions">
+                <button type="button" className="btn danger" onClick={forget}>
+                  {t("keyring.forget")}
+                </button>
+              </div>
+            )}
+            <p className="hint">{t("session.shortValidity")}</p>
+            {phase.error !== undefined && (
+              <p className="error" role="alert">
+                {phase.error}
+              </p>
+            )}
+            <div className="actions">
+              <button type="submit" className="btn primary">
+                {t("session.open")}
+              </button>
+            </div>
+          </form>
+          <KeyringTransfer onChanged={() => setKeyring(loadKeyring())} />
+        </>
       ) : (
         <div>
           <p className="warn">{t("session.shortValidity")}</p>

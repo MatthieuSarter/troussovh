@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { downloadText } from "./download";
+
 export interface CopyBlockProps {
   text: string;
   /** When set, also offer to download the text as a file of this name. */
@@ -29,13 +31,7 @@ export function CopyBlock({ text, downloadName, testId }: CopyBlockProps) {
   }
 
   function download() {
-    const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = downloadName ?? "download.txt";
-    link.click();
-    // Revoking at once can cancel the download in some browsers: give it time to start.
-    setTimeout(() => URL.revokeObjectURL(url), 200);
+    downloadText(text, downloadName ?? "download.txt", "text/plain");
   }
 
   return (

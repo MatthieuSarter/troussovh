@@ -28,6 +28,8 @@ beforeEach(async () => {
   await i18n.changeLanguage("en");
   // A session left by an earlier load of this tab.
   sessionStorage.setItem("troussovh:admin-ck", "adminCK");
+  sessionStorage.setItem("troussovh:app", JSON.stringify({ applicationKey: "AK", applicationSecret: "AS" }));
+  // An application remembered by an earlier version, migrated into the keyring at startup.
   localStorage.setItem("troussovh:app", JSON.stringify({ applicationKey: "AK", applicationSecret: "AS" }));
 });
 
@@ -62,7 +64,6 @@ test("keeps the key when the API cannot be reached on reload", async () => {
 
 test("resumes with this tab's application keys, not another tab's", async () => {
   localStorage.setItem("troussovh:app", JSON.stringify({ applicationKey: "otherAK", applicationSecret: "otherAS" }));
-  sessionStorage.setItem("troussovh:app", JSON.stringify({ applicationKey: "AK", applicationSecret: "AS" }));
   const fake = renderApp({ "GET /auth/currentCredential": { json: session }, "GET /me/api/credential": { json: [] } });
   expect(await screen.findByText("API accesses (0)")).toBeInTheDocument();
   const resume = fake.requests.find((request) => request.url.endsWith("/auth/currentCredential"));
@@ -102,4 +103,13 @@ test("closing the session revokes the admin key and forgets it", async () => {
   expect(await screen.findByRole("button", { name: "Open a session at OVH" })).toBeInTheDocument();
   expect(fake.requests.some((request) => request.method === "DELETE" && request.url.endsWith("/3"))).toBe(true);
   await waitFor(() => expect(sessionStorage.getItem("troussovh:admin-ck")).toBeNull());
+});
+
+test("migrates the application remembered by an earlier version into the keyring", async () => {
+  renderApp({ "GET /auth/currentCredential": notValid });
+  await screen.findByRole("button", { name: "Open a session at OVH" });
+  expect(localStorage.getItem("troussovh:app")).toBeNull();
+  expect(JSON.parse(localStorage.getItem("troussovh:apps") ?? "[]")).toEqual([
+    { applicationKey: "AK", applicationSecret: "AS", label: "", region: "eu" },
+  ]);
 });

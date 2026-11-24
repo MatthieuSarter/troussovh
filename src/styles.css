@@ -430,3 +430,22 @@ dialog::backdrop {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Keyring export / import */
+
+.transfer {
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+
+label.file-button {
+  display: inline-block;
+  margin: 0;
+  font-weight: 400;
+}
+
+label.file-button:focus-within {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}

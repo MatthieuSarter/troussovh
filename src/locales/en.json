@@ -109,5 +109,52 @@
     "notGranted": "This key is not allowed to make this call.",
     "notFound": "OVH could not find this object.",
     "unknown": "OVH API error: {{message}}"
+  },
+  "keyring": {
+    "application": "Application",
+    "newApplication": "New application…",
+    "label": "Label (optional)",
+    "forget": "Forget this application",
+    "forgetConfirm": "Forget {{name}}? Its secret is removed from this browser.",
+    "export": "Export the keyring",
+    "exportHint": "The file contains your Application Secrets in clear: keep it safe.",
+    "import": "Import a keyring (JSON)",
+    "imported": "{{added}} added, {{updated}} updated",
+    "importErrors": {
+      "notJson": "This file is not JSON.",
+      "format": "This file is not a TroussOVH keyring.",
+      "version": "Unsupported keyring version: {{version}}.",
+      "entry": "Entry {{number}} is invalid."
+    }
+  },
+  "tabs": {
+    "accesses": "API accesses ({{count}})",
+    "applications": "Applications ({{count}})"
+  },
+  "apps": {
+    "title": "Applications ({{count}})",
+    "loading": "Loading the applications…",
+    "sourceBoth": "At OVH and in the keyring",
+    "sourceOvh": "At OVH only (no secret stored)",
+    "sourceKeyring": "Keyring only (not found on this account)",
+    "key": "AK: {{key}}",
+    "status": {
+      "active": "Active",
+      "blocked": "Blocked",
+      "inactive": "Inactive",
+      "trusted": "Trusted"
+    },
+    "addSecret": "Add the secret",
+    "save": "Save",
+    "cancel": "Cancel",
+    "deleteAtOvh": "Delete at OVH",
+    "forget": "Forget",
+    "add": "Add an application",
+    "addTitle": "Add an application to the keyring",
+    "outdated": "This session was opened before application management existed: close it and open a new one to see your OVH applications.",
+    "deleteTitle": "Delete this application at OVH?",
+    "deleteMessage": "{{name}} will be deleted at OVH. Every consumer key of this application is revoked, so every server using it stops working. This cannot be undone.",
+    "dependents": "{{count}} API access(es) depend on it.",
+    "counting": "Counting the accesses that depend on it…"
   }
 }

@@ -2,9 +2,11 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 
-import "../i18n";
+import i18n from "../i18n";
+import type { KeyringEntry } from "../core/keyring";
 import { REGIONS } from "../core/regions";
 import { ADMIN_RULES } from "../core/rules";
+import { loadKeyring, saveKeyring } from "../storage";
 import { fakeFetch } from "../test-utils/fake-fetch";
 import { SessionScreen } from "./SessionScreen";
 
@@ -20,15 +22,17 @@ const credential = {
   allowedIPs: null,
   ovhSupport: false,
 };
+const web: KeyringEntry = { applicationKey: "WEBAK", applicationSecret: "WEBAS", label: "web", region: "eu" };
+const tab: KeyringEntry = { applicationKey: "TABAK", applicationSecret: "TABAS", label: "", region: "eu" };
+const canada: KeyringEntry = { applicationKey: "CAAK", applicationSecret: "CAAS", label: "canada", region: "ca" };
 
 beforeEach(async () => {
   localStorage.clear();
   sessionStorage.clear();
-  const { default: i18n } = await import("../i18n");
   await i18n.changeLanguage("en");
 });
 
-function setup(remember: boolean) {
+function setup() {
   const fake = fakeFetch(API, {
     "GET /auth/time": { json: 1_700_000_000 },
     "POST /auth/credential": {
@@ -50,14 +54,20 @@ function setup(remember: boolean) {
       pollIntervalMs={1}
     />,
   );
-  return { fake, openUrl, onOpened, remember };
+  return { fake, openUrl, onOpened };
 }
 
-test("opens an admin session with the admin rules and keeps the key in session storage", async () => {
-  const user = userEvent.setup();
-  const { fake, openUrl, onOpened } = setup(true);
+async function typeNewApplication(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText("Application Key"), "AK");
   await user.type(screen.getByLabelText("Application Secret"), "AS");
+  await user.type(screen.getByLabelText("Label (optional)"), "admin");
+}
+
+test("opens an admin session with new keys and adds them to the keyring", async () => {
+  const user = userEvent.setup();
+  const { fake, openUrl, onOpened } = setup();
+  expect(screen.getByRole("combobox", { name: "Application" })).toHaveValue("new");
+  await typeNewApplication(user);
   await user.click(screen.getByRole("button", { name: "Open a session at OVH" }));
 
   await waitFor(() => expect(onOpened).toHaveBeenCalledOnce());
@@ -66,37 +76,68 @@ test("opens an admin session with the admin rules and keeps the key in session s
   expect(JSON.parse(request?.body ?? "")).toEqual({ accessRules: ADMIN_RULES });
   expect(openUrl).toHaveBeenCalledWith("https://example.test/validate");
   expect(sessionStorage.getItem("troussovh:admin-ck")).toBe("adminCK");
-  expect(JSON.parse(localStorage.getItem("troussovh:app") ?? "")).toEqual({
-    applicationKey: "AK",
-    applicationSecret: "AS",
-  });
-  expect(onOpened.mock.calls[0]?.[0].credential.credentialId).toBe(42);
+  expect(loadKeyring()).toEqual([{ applicationKey: "AK", applicationSecret: "AS", label: "admin", region: "eu" }]);
   // This tab keeps its own copy, so another tab remembering other keys cannot break its resume.
   expect(JSON.parse(sessionStorage.getItem("troussovh:app") ?? "")).toEqual({
     applicationKey: "AK",
     applicationSecret: "AS",
   });
+  expect(onOpened.mock.calls[0]?.[0].credential.credentialId).toBe(42);
 });
 
-test("does not remember the application keys when unchecked", async () => {
+test("does not add the keys to the keyring when unchecked", async () => {
   const user = userEvent.setup();
-  const { onOpened } = setup(false);
-  await user.type(screen.getByLabelText("Application Key"), "AK");
-  await user.type(screen.getByLabelText("Application Secret"), "AS");
+  const { onOpened } = setup();
+  await typeNewApplication(user);
   await user.click(screen.getByRole("checkbox"));
   await user.click(screen.getByRole("button", { name: "Open a session at OVH" }));
-
   await waitFor(() => expect(onOpened).toHaveBeenCalledOnce());
-  expect(localStorage.getItem("troussovh:app")).toBeNull();
+  expect(loadKeyring()).toEqual([]);
 });
 
-test("prefills remembered keys and shows the expired-session notice", async () => {
-  localStorage.setItem("troussovh:app", JSON.stringify({ applicationKey: "AK", applicationSecret: "AS" }));
+test("offers the region's keyring entries and preselects this tab's application", async () => {
+  saveKeyring([web, tab, canada]);
+  sessionStorage.setItem("troussovh:app", JSON.stringify({ applicationKey: "TABAK", applicationSecret: "TABAS" }));
+  const user = userEvent.setup();
+  const { fake, onOpened } = setup();
+  const select = screen.getByRole("combobox", { name: "Application" });
+  expect(select).toHaveValue("TABAK");
+  expect([...select.querySelectorAll("option")].map((option) => option.textContent)).toEqual([
+    "web",
+    "TABAK",
+    "New application…",
+  ]);
+  expect(screen.queryByLabelText("Application Secret")).toBeNull();
+  await user.selectOptions(select, "WEBAK");
+  await user.click(screen.getByRole("button", { name: "Open a session at OVH" }));
+  await waitFor(() => expect(onOpened).toHaveBeenCalledOnce());
+  expect(fake.requests.find((call) => call.method === "POST")?.headers["x-ovh-application"]).toBe("WEBAK");
+});
+
+test("forgets the selected application without a session", async () => {
+  saveKeyring([web, canada]);
+  vi.spyOn(globalThis, "confirm").mockReturnValue(true);
+  const user = userEvent.setup();
+  setup();
+  await user.click(screen.getByRole("button", { name: "Forget this application" }));
+  expect(loadKeyring()).toEqual([canada]);
+  expect(screen.getByRole("combobox", { name: "Application" })).toHaveValue("new");
+});
+
+test("keeps the application when the forget is not confirmed", async () => {
+  saveKeyring([web]);
+  vi.spyOn(globalThis, "confirm").mockReturnValue(false);
+  const user = userEvent.setup();
+  setup();
+  await user.click(screen.getByRole("button", { name: "Forget this application" }));
+  expect(loadKeyring()).toEqual([web]);
+});
+
+test("shows the expired-session notice and the create-application link", () => {
   const fake = fakeFetch(API, {});
   render(
     <SessionScreen region={REGIONS.eu} fetchFn={fake.fetchFn} openUrl={vi.fn()} onOpened={vi.fn()} notice="expired" />,
   );
-  expect(screen.getByLabelText("Application Key")).toHaveValue("AK");
   expect(screen.getByText(/admin session has ended/)).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Create an OVH application" })).toHaveAttribute(
     "href",
@@ -110,8 +151,7 @@ test("reports an OVH error", async () => {
     "POST /auth/credential": { status: 403, json: { message: "Invalid application key" } },
   });
   render(<SessionScreen region={REGIONS.eu} fetchFn={fake.fetchFn} openUrl={vi.fn()} onOpened={vi.fn()} />);
-  await user.type(screen.getByLabelText("Application Key"), "bad");
-  await user.type(screen.getByLabelText("Application Secret"), "AS");
+  await typeNewApplication(user);
   await user.click(screen.getByRole("button", { name: "Open a session at OVH" }));
   expect(await screen.findByText(/OVH rejected the keys/)).toBeInTheDocument();
 });

@@ -109,5 +109,52 @@
     "notGranted": "Cette clé n'a pas le droit de faire cet appel.",
     "notFound": "OVH ne trouve pas cet objet.",
     "unknown": "Erreur de l'API OVH : {{message}}"
+  },
+  "keyring": {
+    "application": "Application",
+    "newApplication": "Nouvelle application…",
+    "label": "Libellé (optionnel)",
+    "forget": "Oublier cette application",
+    "forgetConfirm": "Oublier {{name}} ? Son secret sera effacé de ce navigateur.",
+    "export": "Exporter le trousseau",
+    "exportHint": "Le fichier contient vos Application Secrets en clair : gardez-le en lieu sûr.",
+    "import": "Importer un trousseau (JSON)",
+    "imported": "{{added}} ajoutée(s), {{updated}} mise(s) à jour",
+    "importErrors": {
+      "notJson": "Ce fichier n'est pas du JSON.",
+      "format": "Ce fichier n'est pas un trousseau TroussOVH.",
+      "version": "Version de trousseau non prise en charge : {{version}}.",
+      "entry": "L'entrée {{number}} est invalide."
+    }
+  },
+  "tabs": {
+    "accesses": "Accès API ({{count}})",
+    "applications": "Applications ({{count}})"
+  },
+  "apps": {
+    "title": "Applications ({{count}})",
+    "loading": "Chargement des applications…",
+    "sourceBoth": "Chez OVH et dans le trousseau",
+    "sourceOvh": "Chez OVH seulement (aucun secret enregistré)",
+    "sourceKeyring": "Trousseau seulement (introuvable sur ce compte)",
+    "key": "AK : {{key}}",
+    "status": {
+      "active": "Active",
+      "blocked": "Bloquée",
+      "inactive": "Inactive",
+      "trusted": "De confiance"
+    },
+    "addSecret": "Ajouter le secret",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "deleteAtOvh": "Supprimer chez OVH",
+    "forget": "Oublier",
+    "add": "Ajouter une application",
+    "addTitle": "Ajouter une application au trousseau",
+    "outdated": "Cette session a été ouverte avant la gestion des applications : ferme-la et ouvres-en une nouvelle pour voir tes applications OVH.",
+    "deleteTitle": "Supprimer cette application chez OVH ?",
+    "deleteMessage": "{{name}} sera supprimée chez OVH. Toutes les consumer keys de cette application sont révoquées : tous les serveurs qui les utilisent cessent de fonctionner. C'est irréversible.",
+    "dependents": "{{count}} accès API en dépendent.",
+    "counting": "Comptage des accès qui en dépendent…"
   }
 }
