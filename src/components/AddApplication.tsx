@@ -69,7 +69,11 @@ export function AddApplication({ region, onSave, onCancel }: AddApplicationProps
           onChange={(event) => setLabel(event.target.value)}
         />
         <div className="actions">
-          <button type="submit" className="btn primary">
+          <button
+            type="submit"
+            className="btn primary"
+            disabled={applicationKey.trim() === "" || applicationSecret.trim() === ""}
+          >
             {t("apps.save")}
           </button>
           <button type="button" className="btn" onClick={onCancel}>

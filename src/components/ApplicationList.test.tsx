@@ -178,3 +178,19 @@ test("an invalid admin key ends the session", async () => {
   });
   await waitFor(() => expect(onSessionLost).toHaveBeenCalledOnce());
 });
+
+test("keys made of spaces cannot be saved", async () => {
+  const user = userEvent.setup();
+  setup();
+  await user.click(await screen.findByRole("button", { name: "Add an application" }));
+  const dialog = screen.getByRole("dialog");
+  await user.type(within(dialog).getByLabelText("Application Key"), "   ");
+  await user.type(within(dialog).getByLabelText("Application Secret"), "AS");
+  expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled();
+  await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+  const tag = screen.getByRole("article", { name: "certbot-db" });
+  await user.click(within(tag).getByRole("button", { name: "Add the secret" }));
+  await user.type(within(tag).getByLabelText("Application Secret"), "  ");
+  expect(within(tag).getByRole("button", { name: "Save" })).toBeDisabled();
+});

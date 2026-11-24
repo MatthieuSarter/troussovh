@@ -64,7 +64,7 @@ export function ApplicationTag({ application, onAddSecret, onDelete, onForget }:
             onChange={(event) => setLabel(event.target.value)}
           />
           <div className="actions">
-            <button type="submit" className="btn primary">
+            <button type="submit" className="btn primary" disabled={secret.trim() === ""}>
               {t("apps.save")}
             </button>
             <button type="button" className="btn" onClick={() => setAddingSecret(false)}>
