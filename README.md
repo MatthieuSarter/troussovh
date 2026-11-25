@@ -17,6 +17,11 @@ and loads nothing from anywhere else.
 
 ![The API accesses of an OVH account, shown as key tags with their status, allowed IPs and dates](docs/images/api-accesses.png)
 
+## About the name
+
+TroussOVH is a play on the French word _trousseau_, as in _trousseau de clés_ (a key ring), and OVH: the app is the
+key ring that holds your OVH API keys.
+
 ## 🤖 AI Usage Disclaimer
 
 This project was built entirely via "vibe coding" using **Claude Opus 5.5**.
