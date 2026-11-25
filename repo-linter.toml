@@ -1,7 +1,4 @@
-[rules_settings.renovate-config]
-# Public project: the reference configuration names a private forge in its Forgejo-tags custom manager, so
-# renovate.json keeps everything but that manager. Re-enable once repo-linter supports public projects.
-enabled = false
+public-project = true
 
 [rules_settings.forgejo-workflows]
 # release.yaml adds the release-assets job (troussovh.html attached to the Forgejo, GitHub and GitLab releases).

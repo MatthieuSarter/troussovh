@@ -1,7 +1,3 @@
-.superpowers/sdd/
-.superpowers/brainstorm/.last-*
-.superpowers/brainstorm/*/state/
-
 # BEGIN REPO-LINTER DEFINED ENTRIES
 *.egg-info
 *.py[cod]
@@ -13,6 +9,7 @@
 .pytest_cache
 .reports
 .ruff_cache
+.superpowers
 .uv
 .venv
 __pycache__
@@ -22,4 +19,5 @@ node_modules
 temp
 vendor
 # END REPO-LINTER DEFINED ENTRIES
+
 *.tsbuildinfo

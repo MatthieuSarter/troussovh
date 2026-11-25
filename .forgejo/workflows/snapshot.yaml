@@ -60,6 +60,7 @@ jobs:
     with:
       github: true
       gitlab: true
+      release: true
     secrets:
       SYNC_GITHUB_TOKEN: ${{ secrets.SYNC_GITHUB_TOKEN }}
       SYNC_GITLAB_TOKEN: ${{ secrets.SYNC_GITLAB_TOKEN }}
