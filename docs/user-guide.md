@@ -46,11 +46,13 @@ Click **New access**, then:
 - **Application**: TroussOVH's own, or another application (enter its AK and AS) if you want the certbot hosts to hold
   a different secret.
 
-The rights granted are exactly what certbot's DNS-01 challenge needs: the zone listing (which `dns-lexicon` before
-3.26.0 reads first; it only reveals your zone names), then, per domain:
+The rights granted are exactly what a DNS-01 challenge needs (certbot, or another ACME client such as Stalwart): the
+zone listing (which `dns-lexicon` before 3.26.0 reads first; it only reveals your zone names), then, per domain, the
+zone itself (which Stalwart reads first) and its records:
 
 ```text
 GET    /domain/zone/
+GET    /domain/zone/example.com
 GET    /domain/zone/example.com/*
 POST   /domain/zone/example.com/record
 POST   /domain/zone/example.com/refresh

@@ -69,6 +69,9 @@ registries or any other identifying element of the owner's private infrastructur
   filters), `GET .../record/{id}`, `POST .../record`, `DELETE .../record/{id}`, `POST .../refresh`. That change shipped
   in dns-lexicon 3.26.0 (2026-11-01); earlier versions, still what most certbot installs ship, call
   `GET /domain/zone/` first, so every access also grants that listing once **(owner: support older lexicon)**.
+  Stalwart's ACME client (dns-update crate) first checks the zone with `GET /domain/zone/{domain}`, which OVH's
+  `/domain/zone/{domain}/*` does not cover, so every domain also gets that bare zone read **(owner)**. Accesses made
+  before that, without it, are still recognized as certbot ones.
 
 ## 5. Behavior
 
@@ -112,6 +115,7 @@ registries or any other identifying element of the owner's private infrastructur
     needed to poll validation and to write `ovh.ini`).
   - The exact rules that will be granted are displayed before submitting.
 - Rules: `GET /domain/zone/` once (zone listing, see §4), then per domain `D`:
+  - `GET /domain/zone/D`
   - `GET /domain/zone/D/*`
   - `POST /domain/zone/D/record`
   - `POST /domain/zone/D/refresh`

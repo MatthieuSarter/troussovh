@@ -12,8 +12,13 @@ export const ADMIN_RULES: readonly AccessRule[] = [
   { method: "GET", path: "/auth/currentCredential" },
 ];
 
-/** The calls certbot's dns-ovh plugin makes on one zone, as rule templates over the zone's base path. */
+/**
+ * The calls DNS-01 clients make on one zone, as rule templates over the zone's base path.
+ *
+ * The bare zone read is what Stalwart (dns-update) checks first; OVH's `/*` does not cover the zone path itself.
+ */
 const CERTBOT_RULE_TEMPLATES: readonly AccessRule[] = [
+  { method: "GET", path: "" },
   { method: "GET", path: "/*" },
   { method: "POST", path: "/record" },
   { method: "POST", path: "/refresh" },
@@ -42,14 +47,24 @@ function isZoneListing(rule: AccessRule): boolean {
   return rule.method === "GET" && (rule.path === ZONE_PATH_PREFIX || rule.path === "/domain/zone");
 }
 
+/** The zone a bare zone read (`GET /domain/zone/D`) targets, null for any other rule. */
+function zoneReadDomain(rule: AccessRule): string | null {
+  const domain = rule.path.slice(ZONE_PATH_PREFIX.length);
+  return rule.method === "GET" && rule.path.startsWith(ZONE_PATH_PREFIX) && domain !== "" && !domain.includes("/")
+    ? domain
+    : null;
+}
+
 /**
  * Find the domains of a certbot credential.
  *
- * Returns the domains (first-seen order) when the rules are exactly complete certbot rule sets, with or without the
- * zone listing (accesses made for dns-lexicon 3.26.0+ lack it), null otherwise.
+ * Returns the domains (first-seen order) when the rules are exactly complete certbot rule sets, null otherwise. The
+ * zone listing (accesses made for dns-lexicon 3.26.0+ lack it) and the bare zone reads (older accesses lack them) are
+ * optional.
  */
 export function certbotDomains(allRules: readonly AccessRule[]): string[] | null {
-  const rules = allRules.filter((rule) => !isZoneListing(rule));
+  const zoneReads = allRules.map(zoneReadDomain).filter((domain) => domain !== null);
+  const rules = allRules.filter((rule) => !isZoneListing(rule) && zoneReadDomain(rule) === null);
   const domains: string[] = [];
   for (const rule of rules) {
     const domain = certbotRuleDomain(rule);
@@ -63,10 +78,11 @@ export function certbotDomains(allRules: readonly AccessRule[]): string[] | null
   if (domains.length === 0) {
     return null;
   }
-  const expected = zoneRules(domains);
+  const expected = zoneRules(domains).filter((rule) => zoneReadDomain(rule) === null);
   const isExact =
     expected.length === rules.length &&
-    expected.every((rule) => rules.some((other) => other.method === rule.method && other.path === rule.path));
+    expected.every((rule) => rules.some((other) => other.method === rule.method && other.path === rule.path)) &&
+    zoneReads.every((domain) => domains.includes(domain));
   return isExact ? domains : null;
 }
 
