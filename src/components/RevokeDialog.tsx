@@ -10,7 +10,7 @@ export interface RevokeDialogProps {
 }
 
 /** Modal confirmation before revoking an access, which cannot be undone. */
-export function RevokeDialog({ access, onConfirm, onCancel }: RevokeDialogProps) {
+export function RevokeDialog({ access, onConfirm, onCancel }: Readonly<RevokeDialogProps>) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const target = access.domains?.join(", ") ?? t("list.otherRights");

@@ -47,7 +47,7 @@ function forgetSession(): void {
 }
 
 /** Application root: the session screen until an admin session is open, then the access screens. */
-export function App({ fetchFn = defaultFetch, openUrl = openInNewTab }: AppProps) {
+export function App({ fetchFn = defaultFetch, openUrl = openInNewTab }: Readonly<AppProps>) {
   const { t } = useTranslation();
   const [regionId, setRegionId] = useState<RegionId>(() => {
     // The single application remembered by earlier versions joins the keyring before anything reads it.

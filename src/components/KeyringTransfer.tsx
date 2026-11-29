@@ -20,7 +20,7 @@ function exportKeyring(): void {
 }
 
 /** Export the keyring to a JSON file, or merge one into it: the backup / restore of the stored applications. */
-export function KeyringTransfer({ onChanged }: KeyringTransferProps) {
+export function KeyringTransfer({ onChanged }: Readonly<KeyringTransferProps>) {
   const { t } = useTranslation();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
 

@@ -40,7 +40,8 @@ For those reasons, use it at your own risk.
 
 ## Quick start
 
-1. Download `troussovh.html` from the latest release (GitHub or GitLab) and open it in a browser.
+1. Download `troussovh.html` from the latest release (GitHub or GitLab) and open it in a browser, or open the copy
+   published on the GitHub or GitLab Pages.
 2. Create an OVH application once, from the link on the first screen (Europe: <https://eu.api.ovh.com/createApp/>),
    and enter its Application Key and Secret.
 3. Open a session: validate the admin key on the OVH page that opens (pick a short validity).

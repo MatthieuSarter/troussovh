@@ -9,4 +9,6 @@
 - Every user-visible string goes through `src/locales/{en,fr,es}.json`; `src/locales/locales.test.ts` enforces key
   parity.
 - The admin consumer key is never written to `localStorage` (session storage only).
+- The GitHub/GitLab Pages copies have no custom 404/403 page nor `Cache-Control: no-cache`: those hosts cannot do it,
+  and the owner accepted it (spec §6). Don't add them.
 - Quality gate: `just lint`, `just test` (runs the coverage gate), `just build`.

@@ -44,7 +44,7 @@ async function loadAccesses(session: AdminSession): Promise<AccessView[]> {
 type State = { name: "loading" } | { name: "loaded"; accesses: AccessView[] } | { name: "failed"; error: unknown };
 
 /** The account's API accesses as a grid of key tags, ending with the "new access" tag. */
-export function AccessList({ session, onSessionLost, onCreate, refreshToken, onCount }: AccessListProps) {
+export function AccessList({ session, onSessionLost, onCreate, refreshToken, onCount }: Readonly<AccessListProps>) {
   const { t } = useTranslation();
   const [state, setState] = useState<State>({ name: "loading" });
   const [revoking, setRevoking] = useState<AccessView | null>(null);

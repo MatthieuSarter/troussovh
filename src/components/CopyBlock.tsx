@@ -11,7 +11,7 @@ export interface CopyBlockProps {
 }
 
 /** A block of text to hand over (credentials file, command), with Copy and optional Download buttons. */
-export function CopyBlock({ text, downloadName, testId }: CopyBlockProps) {
+export function CopyBlock({ text, downloadName, testId }: Readonly<CopyBlockProps>) {
   const { t } = useTranslation();
   const pre = useRef<HTMLPreElement>(null);
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");

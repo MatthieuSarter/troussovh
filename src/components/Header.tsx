@@ -19,7 +19,13 @@ export interface HeaderProps {
 }
 
 /** Logo, region / language / theme selectors and, while a session is open, its validity and close button. */
-export function Header({ region, onRegionChange, session, onCloseSession, regionLocked = false }: HeaderProps) {
+export function Header({
+  region,
+  onRegionChange,
+  session,
+  onCloseSession,
+  regionLocked = false,
+}: Readonly<HeaderProps>) {
   const { t, i18n } = useTranslation();
   const { choice, setChoice } = useTheme();
   const language = i18n.resolvedLanguage ?? "en";

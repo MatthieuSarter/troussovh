@@ -11,7 +11,7 @@ export interface AddApplicationProps {
 }
 
 /** Dialog adding an application to the keyring by its keys, with a link to create one at OVH. */
-export function AddApplication({ region, onSave, onCancel }: AddApplicationProps) {
+export function AddApplication({ region, onSave, onCancel }: Readonly<AddApplicationProps>) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const [applicationKey, setApplicationKey] = useState("");

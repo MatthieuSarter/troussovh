@@ -22,7 +22,7 @@ export interface FakeFetch {
 export function fakeFetch(apiBase: string, routes: FakeRoutes): FakeFetch {
   const requests: RecordedRequest[] = [];
   const calls = new Map<string, number>();
-  const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
+  const fetchFn = ((input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = input instanceof Request ? input.url : input.toString();
     const method = init?.method ?? "GET";
     requests.push({
@@ -34,19 +34,19 @@ export function fakeFetch(apiBase: string, routes: FakeRoutes): FakeFetch {
     const key = `${method} ${url.slice(apiBase.length)}`;
     const route = routes[key];
     if (route === undefined) {
-      return new Response(JSON.stringify({ message: `No fake route for ${key}` }), { status: 404 });
+      return Promise.resolve(new Response(JSON.stringify({ message: `No fake route for ${key}` }), { status: 404 }));
     }
     const count = calls.get(key) ?? 0;
     calls.set(key, count + 1);
     const answers = Array.isArray(route) ? route : [route];
     const answer = answers[Math.min(count, answers.length - 1)];
     if (answer === undefined) {
-      throw new Error(`Empty fake route for ${key}`);
+      return Promise.reject(new Error(`Empty fake route for ${key}`));
     }
     if ("error" in answer) {
-      throw answer.error;
+      return Promise.reject(answer.error);
     }
-    return new Response(JSON.stringify(answer.json), { status: answer.status ?? 200 });
+    return Promise.resolve(new Response(JSON.stringify(answer.json), { status: answer.status ?? 200 }));
   }) as typeof fetch;
   return { fetchFn, requests };
 }

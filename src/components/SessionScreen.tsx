@@ -47,7 +47,7 @@ export function SessionScreen({
   onOpened,
   pollIntervalMs,
   onWaitingChange,
-}: SessionScreenProps) {
+}: Readonly<SessionScreenProps>) {
   const { t } = useTranslation();
   const [keyring, setKeyring] = useState<KeyringEntry[]>(loadKeyring);
   const entries = entriesForRegion(keyring, region.id);

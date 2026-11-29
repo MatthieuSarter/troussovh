@@ -11,7 +11,7 @@ export interface AccessTagProps {
 }
 
 /** One access, drawn as a key tag: what it opens, from where, when it was used, and its details on demand. */
-export function AccessTag({ access, onRevoke }: AccessTagProps) {
+export function AccessTag({ access, onRevoke }: Readonly<AccessTagProps>) {
   const { t, i18n } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const language = i18n.resolvedLanguage ?? "en";

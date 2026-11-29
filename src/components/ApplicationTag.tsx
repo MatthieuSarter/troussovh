@@ -14,7 +14,7 @@ export interface ApplicationTagProps {
 const SOURCE_KEYS = { both: "apps.sourceBoth", ovh: "apps.sourceOvh", keyring: "apps.sourceKeyring" } as const;
 
 /** One application, drawn as a key tag: where it is known (OVH, keyring), its status and what can be done with it. */
-export function ApplicationTag({ application, onAddSecret, onDelete, onForget }: ApplicationTagProps) {
+export function ApplicationTag({ application, onAddSecret, onDelete, onForget }: Readonly<ApplicationTagProps>) {
   const { t } = useTranslation();
   const [addingSecret, setAddingSecret] = useState(false);
   const [secret, setSecret] = useState("");

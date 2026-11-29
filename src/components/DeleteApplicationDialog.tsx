@@ -12,7 +12,12 @@ export interface DeleteApplicationDialogProps {
 }
 
 /** Modal confirmation before deleting an application at OVH, with the number of accesses that will stop working. */
-export function DeleteApplicationDialog({ session, application, onConfirm, onCancel }: DeleteApplicationDialogProps) {
+export function DeleteApplicationDialog({
+  session,
+  application,
+  onConfirm,
+  onCancel,
+}: Readonly<DeleteApplicationDialogProps>) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   /** Null while counting, "unknown" when the count failed. */

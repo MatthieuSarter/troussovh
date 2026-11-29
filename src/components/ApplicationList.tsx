@@ -59,7 +59,7 @@ type OvhState =
 type Deleting = ApplicationView & { applicationId: number };
 
 /** The account's applications merged with the keyring, with add / delete / forget and the keyring transfer. */
-export function ApplicationList({ session, onSessionLost, onDeleted, onCount }: ApplicationListProps) {
+export function ApplicationList({ session, onSessionLost, onDeleted, onCount }: Readonly<ApplicationListProps>) {
   const { t } = useTranslation();
   const [ovh, setOvh] = useState<OvhState>({ name: "loading" });
   const [keyring, setKeyring] = useState<KeyringEntry[]>(loadKeyring);

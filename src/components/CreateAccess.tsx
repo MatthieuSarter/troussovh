@@ -45,7 +45,14 @@ const CREDENTIALS_PATH = "/etc/letsencrypt/ovh.ini";
 const TYPED_KEYS = "typed";
 
 /** Dialog creating a certbot access: pick domains and options, validate the key at OVH, copy `ovh.ini`. */
-export function CreateAccess({ session, openUrl, onDone, onCancel, onSessionLost, pollIntervalMs }: CreateAccessProps) {
+export function CreateAccess({
+  session,
+  openUrl,
+  onDone,
+  onCancel,
+  onSessionLost,
+  pollIntervalMs,
+}: Readonly<CreateAccessProps>) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const abort = useRef<AbortController | null>(null);
@@ -80,7 +87,7 @@ export function CreateAccess({ session, openUrl, onDone, onCancel, onSessionLost
   useEffect(() => {
     let current = true;
     client.listZones().then(
-      (names) => current && setZones(names.toSorted()),
+      (names) => current && setZones(names.toSorted((a, b) => a.localeCompare(b))),
       (error: unknown) => {
         if (!current) {
           return;
