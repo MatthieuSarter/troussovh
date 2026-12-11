@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@fontsource/fraunces": "^5.3.1",
-    "i18next": "^27.2.11",
+    "i18next": "^27.2.12",
     "i18next-browser-languagedetector": "^8.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -32,7 +32,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "^5.1.2",
-    "jsdom": "^31.1.0",
+    "jsdom": "^31.2.0",
     "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
     "typescript": "^7.0.2",
