@@ -71,8 +71,8 @@ into one HTML file.
 - Produces:
   - `type RegionId = "eu" | "ca" | "us"`; `interface Region { id: RegionId; apiBase: string; createAppUrl: string;
     certbotEndpoint: "ovh-eu" | "ovh-ca" | "ovh-us" }`; `const REGIONS: Readonly<Record<RegionId, Region>>`;
-    `const DEFAULT_REGION: RegionId = "eu"` — in `src/core/regions.ts`.
-  - `contentSecurityPolicy(regions: readonly Region[]): string` — in `src/core/csp.ts`.
+    `const DEFAULT_REGION: RegionId = "eu"`—in `src/core/regions.ts`.
+  - `contentSecurityPolicy(regions: readonly Region[]): string`—in `src/core/csp.ts`.
   - npm scripts: `dev`, `build` (writes `dist/troussovh.html`), `test` (`vitest run`), `coverage`
     (`vitest run --coverage`), `lint` (`oxlint`), `format`, `format:check` (`oxfmt --check`), `typecheck` (`tsc -b`).
 
@@ -136,7 +136,7 @@ test("allows only the OVH API hosts and inline code", () => {
 
 ---
 
-### Task 2: Pure core — rules, IPs, certbot rendering, errors, access view, signature payload
+### Task 2: Pure core—rules, IPs, certbot rendering, errors, access view, signature payload
 
 **Files:**
 
@@ -183,7 +183,7 @@ expect(certbotRules(["example.com"])).toEqual([
   { method: "DELETE", path: "/domain/zone/example.com/record/*" },
 ]);
 expect(certbotRules(["b.fr", "a.fr"])).toHaveLength(8); // per domain, in the given order
-expect(certbotDomains(certbotRules(["exemple.fr", "autre.fr"]))).toEqual(["exemple.fr", "autre.fr"]);
+expect(certbotDomains(certbotRules(["example.fr", "autre.fr"]))).toEqual(["example.fr", "autre.fr"]);
 expect(certbotDomains([{ method: "GET", path: "/me" }])).toBeNull();
 expect(certbotDomains(certbotRules(["a.fr"]).slice(1))).toBeNull(); // incomplete set
 expect(certbotDomains([...certbotRules(["a.fr"]), { method: "PUT", path: "/domain/zone/a.fr/*" }])).toBeNull();
@@ -281,7 +281,7 @@ expect(formatSignature("d796960b6b9bb94aa09ba926cd6e4a99aa1e8b01")).toBe("$1$d79
     `getCredential(id: number): Promise<Credential>`; `getCredentialApplication(id: number): Promise<Application |
     null>` (404 → `null`); `deleteCredential(id: number): Promise<void>`; `listZones(): Promise<string[]>`.
   - `waitForValidation(client: OvhClient, opts?: { intervalMs?: number; timeoutMs?: number; signal?: AbortSignal;
-    sleep?: (ms: number) => Promise<void> }): Promise<Credential>` — defaults 3000 ms / 15 min.
+    sleep?: (ms: number) => Promise<void> }): Promise<Credential>`—defaults 3000 ms / 15 min.
   - `class ValidationError extends Error { readonly reason: "refused" | "expired" | "timeout" | "cancelled" }`
 
 - [ ] **Step 1: Write the failing tests** with a fake `fetchFn` recording requests:
@@ -304,7 +304,7 @@ expect(formatSignature("d796960b6b9bb94aa09ba926cd6e4a99aa1e8b01")).toBe("$1$d79
 
 - [ ] **Step 2:** `just test` → FAIL.
 - [ ] **Step 3:** Implement. Full URL = `region.apiBase + path` (paths start with `/`); JSON bodies serialized once.
-      Polling treats `OvhApiError` with status 403 as "still pending".
+      Polling treats `OvhApiError` with status 403 as "still pending."
 - [ ] **Step 4:** `just test` → PASS; `just coverage` → ≥ 90% on `src/api`.
 - [ ] **Step 5: Commit** (after owner approval): `feat(api): ✨ add the signed OVH client and validation polling`.
 
@@ -327,7 +327,7 @@ expect(formatSignature("d796960b6b9bb94aa09ba926cd6e4a99aa1e8b01")).toBe("$1$d79
     `loadAdminKey(): string | null`, `saveAdminKey(ck: string): void`, `clearAdminKey(): void`, with
     `interface StoredApp { applicationKey: string; applicationSecret: string }`.
   - `theme.tsx`: `type ThemeChoice = "light" | "dark" | "auto"`; `ThemeProvider`; `useTheme(): { choice: ThemeChoice;
-    setChoice(c: ThemeChoice): void }` — toggles the `dark` class on `<html>`, follows `prefers-color-scheme` changes
+    setChoice(c: ThemeChoice): void }`—toggles the `dark` class on `<html>`, follows `prefers-color-scheme` changes
     while on `auto`, same key as the pre-paint script.
   - `i18n.ts`: i18next with the detector (`order: ["localStorage", "navigator"]`, `lookupLocalStorage:
     "troussovh:lang"`, `caches: ["localStorage"]`), `fallbackLng: "en"`, `supportedLngs: ["en", "fr", "es"]`.
@@ -338,7 +338,7 @@ expect(formatSignature("d796960b6b9bb94aa09ba926cd6e4a99aa1e8b01")).toBe("$1$d79
       `locales.test.ts` (the three files have identical flattened key sets and no empty value).
 - [ ] **Step 2:** `just test` → FAIL.
 - [ ] **Step 3:** Implement. Locale files start with the keys the later tasks need (they will add more, keeping
-      parity). `styles.css`: direction A — CSS custom properties for light (paper `#f6f1e7`, ink `#2b2418`, brass
+      parity). `styles.css`: direction A—CSS custom properties for light (paper `#f6f1e7`, ink `#2b2418`, brass
       `#b07d2b`, card `#fffaf0`, line `#d8cbb2`, ok `#3d7a3a`, danger `#b4442f`) and a `.dark` palette (dark leather and
       brass, builder's colors, WCAG AA contrast); titles in Fraunces 600 (`@fontsource/fraunces/latin-600.css`), body in
       `system-ui`; key-tag card with ring (see `.superpowers/brainstorm/*/content/visual-style.html`, option A).
@@ -375,7 +375,7 @@ expect(formatSignature("d796960b6b9bb94aa09ba926cd6e4a99aa1e8b01")).toBe("$1$d79
 - [ ] **Step 3:** Implement per spec §5.1: remembered AK/AS prefilled; link to `region.createAppUrl`; hint to pick a
       short validity on the OVH page; waiting state with cancel; `ValidationError` reasons shown via `errors.*`. `App`
       restores a session from `loadAdminKey()` + `loadApp()` by calling `currentCredential()` (failure → clear key,
-      session screen). Header: logo "Trouss**OVH**", region / language / theme (light, dark, auto) selectors, remaining
+      session screen). Header: logo "Trouss**OVH**," region / language / theme (light, dark, auto) selectors, remaining
       validity (`expiration`, local time), "close session" → `deleteCredential(ownId)` then `clearAdminKey()` (clear even
       if the delete fails).
 - [ ] **Step 4:** Run → PASS. Manual check with a real OVH account: open a session, reload the tab (session kept),
@@ -406,7 +406,7 @@ expect(formatSignature("d796960b6b9bb94aa09ba926cd6e4a99aa1e8b01")).toBe("$1$d79
   - **session lost:** the list call answers 403 `This credential is not valid` → `onSessionLost` called.
 - [ ] **Step 2:** Run → FAIL.
 - [ ] **Step 3:** Implement: fetch ids, then details + application with at most 5 requests in flight; grid of key tags
-      (status, id, IPs or "all", last use, expiration "never" when null, dates via `Intl.DateTimeFormat` in the UI
+      (status, id, IPs or "all," last use, expiration "never" when null, dates via `Intl.DateTimeFormat` in the UI
       language); "Details" expands rules, application name/key, creation date; the trailing dashed "New access" tag calls
       `onCreate`. `App`: `onSessionLost` → `clearAdminKey()`, session screen with `notice="expired"`.
 - [ ] **Step 4:** Run → PASS. Manual check: revoke a throwaway access on a real account.
@@ -464,7 +464,7 @@ expect(formatSignature("d796960b6b9bb94aa09ba926cd6e4a99aa1e8b01")).toBe("$1$d79
 - Consumes: the generated `release.yaml` from Task 1 (check → sonar → psr release → sync jobs).
 
 - [ ] **Step 1:** Docs. README: what it does, screenshot-free quick start (download `troussovh.html` from the GitHub
-      or GitLab releases, open it, create an OVH application, open a session), "unofficial, not affiliated with OVHcloud".
+      or GitLab releases, open it, create an OVH application, open a session), "unofficial, not affiliated with OVHcloud."
       `docs/user-guide.md`: session flow (short validity), creating an access ("Unlimited" validity, the CK is shown only
       once), `ovh.ini` permissions (600), revoke, the Chromium shared-`file://`-storage note (spec §5.1), the minimum
       `dns-lexicon` version (the one that queries `/domain/zone/{domain}/status` directly; find it in the dns-lexicon
@@ -488,7 +488,8 @@ expect(formatSignature("d796960b6b9bb94aa09ba926cd6e4a99aa1e8b01")).toBe("$1$d79
     for custom workflows replacing a standard one). No private host name in the file: only `forgejo.server_url`,
     `vars.*`, `secrets.*` and public api.github.com / gitlab.com URLs.
 
-- [ ] **Step 3: Verify:** `just lint` → no error; `git grep -nIiE "$PRIVATE_PATTERN"` (the private domains, kept outside the repository) → no match (lockfile
-      included); `actionlint`-style dry read of the workflow by the owner before the first release.
+- [ ] **Step 3: Verify:** `just lint` → no error; `git grep -nIiE "$PRIVATE_PATTERN"` (the private domains, kept outside
+      the repository) → no match (lockfile included);
+      `actionlint`-style dry read of the workflow by the owner before the first release.
 - [ ] **Step 4: Commit** (after owner approval): `docs: 📝 add the project documentation` and
       `ci(release): 👷 attach troussovh.html to the GitHub and GitLab releases`.

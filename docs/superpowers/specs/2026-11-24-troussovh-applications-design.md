@@ -1,4 +1,4 @@
-# TroussOVH — application keyring design
+# TroussOVH—application keyring design
 
 Date: 2026-11-24 · Status: approved by the owner
 
@@ -71,7 +71,7 @@ straight into `ovh.ini`.
   **Applications (n)** **(owner: A)**. Same key-tag look as the accesses.
 - Rows are the **merge by Application Key** of `GET /me/api/application` (+ details) and the keyring entries of the
   session's region. Each tag shows the name (OVH) or label (keyring) or AK, the status from OVH, the AK, and one of:
-  "At OVH and in the keyring", "At OVH only (no secret stored)", "Keyring only (not found on this account)".
+  "At OVH and in the keyring," "At OVH only (no secret stored)," "Keyring only (not found on this account)."
 - Actions:
   - **Add the secret** (at OVH only): AS + label fields; adds the entry to the keyring.
   - **Delete at OVH** (any app found at OVH, except the session's own application): a confirmation names the app,
@@ -93,7 +93,7 @@ straight into `ovh.ini`.
 ### 4.4 Create dialog
 
 - "Another application" becomes a select: keyring entries of the session's region (except the session's own app, which
-  is the "TroussOVH's application" choice), plus "Type keys…", which shows today's AK / AS fields.
+  is the "TroussOVH's application" choice), plus "Type keys…," which shows today's AK / AS fields.
 
 ### 4.5 Export / import
 

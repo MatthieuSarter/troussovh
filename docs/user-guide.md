@@ -41,7 +41,7 @@ revokes it at once.
 Click **New access**, then:
 
 - **Domains**: pick one or several of your DNS zones.
-- **Restrict to IPs** (optional): addresses or CIDR blocks of the certbot hosts (e.g. `203.0.113.10, 2001:db8::/32`).
+- **Restrict to IPs** (optional): addresses or CIDR blocks of the certbot hosts (for example `203.0.113.10, 2001:db8::/32`).
   OVH then rejects calls from anywhere else.
 - **Application**: TroussOVH's own, or another application (enter its AK and AS) if you want the certbot hosts to hold
   a different secret.
@@ -72,7 +72,7 @@ certbot certonly --dns-ovh --dns-ovh-credentials /etc/letsencrypt/ovh.ini -d exa
 
 ## 4. Review and revoke
 
-The list shows every API access of the account, certbot ones titled by their domains, the others as "Other rights".
+The list shows every API access of the account, certbot ones titled by their domains, the others as "Other rights."
 **Details** shows the exact rights, the application and the dates. **Revoke** cuts an access at once, for every host
 using it; this cannot be undone. The current admin session is labelled "this session" and is closed from the header.
 

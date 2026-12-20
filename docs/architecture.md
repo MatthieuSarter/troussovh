@@ -22,8 +22,8 @@ uses the OVH server clock (`GET /auth/time`, read once per client), so a skewed 
 
 New consumer keys come from `POST /auth/credential` (unsigned). The user validates them on OVH's page, opened in a new
 tab; the page polls `GET /auth/currentCredential` with the new key (403 while pending) instead of relying on OVH's
-redirection, which cannot return to a `file://` page. A key restricted to some client IPs cannot make that call from the browser's
-IP, so its validation is watched through the admin key instead: the page waits for a new credential with the requested
+redirection, which cannot return to a `file://` page. A key restricted to some client IPs cannot make that call from the
+browser's IP, so its validation is watched through the admin key instead: the page waits for a new credential with the requested
 rules and IPs to show up validated on the account.
 
 ## Security

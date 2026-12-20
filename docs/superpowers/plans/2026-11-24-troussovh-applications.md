@@ -1,4 +1,4 @@
-# TroussOVH application keyring — implementation plan
+# TroussOVH application keyring—implementation plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
@@ -42,7 +42,7 @@ new components for the tab, the keyring select and the transfer buttons. Same la
 
 **Files:** Create `src/core/keyring.ts`, `src/core/keyring.test.ts`.
 
-**Interfaces — Produces:**
+**Interfaces—Produces:**
 
 - `interface KeyringEntry { applicationKey: string; applicationSecret: string; label: string; region: RegionId }`
 - `isKeyringEntry(value: unknown): value is KeyringEntry`
@@ -58,10 +58,10 @@ new components for the tab, the keyring select and the transfer buttons. Same la
 - `interface ApplicationView { applicationKey: string; applicationId: number | null; title: string;
   status: string | null; source: "both" | "ovh" | "keyring"; entry: KeyringEntry | null; isSessionApp: boolean }`
 - `applicationViews(ovhApps: readonly Application[], entries: readonly KeyringEntry[], region: RegionId,
-  sessionApplicationKey: string): ApplicationView[]` — merge by AK (region's entries only); title = OVH name, else
+  sessionApplicationKey: string): ApplicationView[]`—merge by AK (region's entries only); title = OVH name, else
   label, else AK; session's app first, then by title (locale-insensitive `localeCompare`).
 
-- [ ] **Step 1: failing tests** — upsert replaces same `(region, AK)` and keeps another region's same AK; remove;
+- [ ] **Step 1: failing tests**—upsert replaces same `(region, AK)` and keeps another region's same AK; remove;
       `entriesForRegion`; `entryName`; export round-trip (`parseImport(buildExport(x, t))` → `x`, document has `format`,
       `version: 1`, `exportedAt: t`); `parseImport("{")` → `notJson`; `{"format":"other",...}` → `format`;
       `version: 2` → `{ kind: "version", version: 2 }`; second entry with an empty AS → `{ kind: "entry", index: 1 }`;
@@ -75,12 +75,12 @@ new components for the tab, the keyring select and the transfer buttons. Same la
 
 **Files:** Modify `src/storage.ts`, `src/storage.test.ts`.
 
-**Interfaces — Consumes:** Task 1. **Produces:** `loadKeyring(storage?: StorageTarget): KeyringEntry[]` (invalid
+**Interfaces—Consumes:** Task 1. **Produces:** `loadKeyring(storage?: StorageTarget): KeyringEntry[]` (invalid
 JSON → `[]`, invalid entries dropped); `saveKeyring(entries: readonly KeyringEntry[], storage?: StorageTarget): void`;
 `migrateLegacyApp(region: RegionId, storage?: StorageTarget): void` (local `troussovh:app` → keyring entry with empty
 label, then removed; no-op without legacy; no duplicate when the AK is already in the keyring).
 
-- [ ] **Step 1: failing tests** — round-trip; `"{"` → `[]`; `[valid, {"applicationKey":1}]` → `[valid]`; blocked
+- [ ] **Step 1: failing tests**—round-trip; `"{"` → `[]`; `[valid, {"applicationKey":1}]` → `[valid]`; blocked
       storage → `[]` and no throw; migration moves and removes the legacy key; second run no-op; legacy AK already in the
       keyring → no duplicate, legacy removed.
 - [ ] **Steps 2–4:** FAIL → implement → PASS.
@@ -97,7 +97,7 @@ label, then removed; no-op without legacy; no duplicate when the AK is already i
 rules (`GET /me/api/application`, `GET /me/api/application/*`, `DELETE /me/api/application/*`), `GET /domain/zone`,
 `GET /auth/currentCredential`.
 
-- [ ] **Step 1: failing tests** — each method hits the right method/path; the query string is part of the signed URL
+- [ ] **Step 1: failing tests**—each method hits the right method/path; the query string is part of the signed URL
       (signature equals `formatSignature(sha1(payload with ?applicationId=7))`); updated `ADMIN_RULES` expectation.
 - [ ] **Steps 2–4:** FAIL → implement → PASS.
 - [ ] **Step 5: Commit** `feat(api): ✨ read and delete OVH applications`.
@@ -108,7 +108,7 @@ rules (`GET /me/api/application`, `GET /me/api/application/*`, `DELETE /me/api/a
 `src/App.tsx` (call `migrateLegacyApp(loadRegion())` once at startup, before reading storage), locales.
 
 **Produces:** `KeyringTransfer` props `{ onImported?: (result: { added: number; updated: number }) => void;
-exportable?: boolean }` — Export downloads `troussovh-apps.json` (Blob, deferred revoke, like `CopyBlock`), with the
+exportable?: boolean }`—Export downloads `troussovh-apps.json` (Blob, deferred revoke, like `CopyBlock`), with the
 "contains your secrets" hint; Import uses a hidden `<input type="file" accept="application/json,.json">`, reads the file
 text, `parseImport` → `mergeImported` → `saveKeyring`, then shows "n added, m updated" or the translated error.
 
@@ -117,7 +117,7 @@ only for "New application…"; "remember" adds the entry (`upsertEntry` + `saveK
 session-storage copy is still saved; "Forget this application" (confirm via `globalThis.confirm`) removes the selected
 entry; `KeyringTransfer` below the form, re-reading the keyring after an import.
 
-- [ ] **Step 1: failing tests** — select lists only the region's entries and preselects this tab's app; opening with a
+- [ ] **Step 1: failing tests**—select lists only the region's entries and preselects this tab's app; opening with a
       keyring entry sends its AK; "New application…" + remember adds the entry; unchecked does not; Forget removes it;
       Import of a valid file adds entries and shows the counts; invalid file shows the error and leaves the keyring as it
       was; Export creates a Blob whose text parses back to the keyring.
@@ -134,7 +134,7 @@ entry; `KeyringTransfer` below the form, re-reading the keyring after an import.
 **Produces:** `ApplicationList` props `{ session: AdminSession; onSessionLost(): void; onDeleted(): void;
 onCount(count: number): void }`.
 
-- [ ] **Step 1: failing tests** — tags for `both` / `ovh` / `keyring`; the session's app has no "Delete at OVH" and
+- [ ] **Step 1: failing tests**—tags for `both` / `ovh` / `keyring`; the session's app has no "Delete at OVH" and
       no "Forget"; "Add the secret" on an OVH-only app adds the entry; "Add an application" form adds an entry (and
       updates an existing `(region, AK)`), shows the create-app link; Delete at OVH: dialog shows the dependent access
       count (from `?applicationId=`), confirm sends `DELETE /me/api/application/{id}`, removes the keyring copy, calls
@@ -151,7 +151,7 @@ onCount(count: number): void }`.
 "Another application" radio → a select of the region's keyring entries except the session's app, plus
 "Type keys…" (today's AK/AS fields). Submit enabled once an entry is chosen or both typed fields are filled.
 
-- [ ] **Step 1: failing tests** — choosing a keyring entry sends its AK and puts its AS in `ovh.ini`; the session's
+- [ ] **Step 1: failing tests**—choosing a keyring entry sends its AK and puts its AS in `ovh.ini`; the session's
       app is not offered; "Type keys…" keeps the existing behavior.
 - [ ] **Steps 2–4:** FAIL → implement → PASS.
 - [ ] **Step 5: Commit** `feat(create): ✨ create accesses for keyring applications`.

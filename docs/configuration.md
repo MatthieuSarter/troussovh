@@ -13,8 +13,12 @@ TroussOVH has no configuration file: everything is chosen in the page. Its brows
 
 Clearing the site data of the page (or of `file://` pages) resets all of it.
 
-The keyring export (`troussovh-apps.json`) is
-`{ "format": "troussovh-apps", "version": 1, "exportedAt": "<ISO 8601 UTC>", "apps": [ { "applicationKey", "applicationSecret", "label", "region" } ] }`.
+The keyring export (`troussovh-apps.json`) has this shape:
+
+```text
+{ "format": "troussovh-apps", "version": 1, "exportedAt": "<ISO 8601 UTC>",
+  "apps": [ { "applicationKey", "applicationSecret", "label", "region" } ] }
+```
 
 ## Regions
 

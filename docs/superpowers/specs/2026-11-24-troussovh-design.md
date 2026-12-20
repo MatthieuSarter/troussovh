@@ -1,4 +1,4 @@
-# TroussOVH — design
+# TroussOVH—design
 
 Date: 2026-11-24 · Status: approved by the owner
 
@@ -32,7 +32,7 @@ registries or any other identifying element of the owner's private infrastructur
 
 **Non-goals (v1):**
 
-- Editing an existing access (e.g. changing its allowed IPs), even though `PUT /me/api/credential/{id}` allows it
+- Editing an existing access (for example changing its allowed IPs), even though `PUT /me/api/credential/{id}` allows it
   **(Claude's call, accepted)**. Add it when the need shows up.
 - Creating OVH _applications_ (AK/AS): the API has no route for it (`/me/api/application` is GET/DELETE only). The user
   creates them once on OVH's "create application" page; TroussOVH links to it.
@@ -43,7 +43,7 @@ registries or any other identifying element of the owner's private infrastructur
 
 - Loading anything from a third-party server at runtime (fonts, scripts, CDN, analytics). The only network traffic is to
   the OVH API endpoints, which are the tool's purpose.
-- Granting certbot more than it needs (e.g. `/domain/zone/*` on the whole account).
+- Granting certbot more than it needs (for example `/domain/zone/*` on the whole account).
 - Persisting the admin consumer key anywhere that outlives the browser tab (§5.1).
 - Any private-infrastructure reference in the repository (§1).
 
@@ -89,7 +89,7 @@ registries or any other identifying element of the owner's private infrastructur
   - `GET /auth/currentCredential` (own id and expiry)
 - The page opens `validationUrl` in a new tab and **polls** `GET /auth/currentCredential` (signed with the pending key)
   every few seconds until it succeeds; no reliance on OVH's `redirection` back to a `file://` page **(Claude's call)**.
-  A hint tells the user to pick a **short validity** (e.g. 1 hour) on the OVH page. (The mockup's in-app "session
+  A hint tells the user to pick a **short validity** (for example 1 hour) on the OVH page. (The mockup's in-app "session
   duration" selector is dropped: the API cannot set it.)
 - The admin key lives in `sessionStorage` only: it survives a reload of the tab, never the tab's closing, and is never
   written to `localStorage` **(Claude's call)**. The header shows the remaining validity when `expiration` is set.
@@ -100,7 +100,7 @@ registries or any other identifying element of the owner's private infrastructur
 - `GET /me/api/credential`, then each credential's details (and its application's name) **(owner: list with
   details)**. All the account's credentials are shown, not only certbot ones **(Claude's call, accepted)**.
 - Each card ("key tag") is titled by the domains its rules cover when the rules match the certbot pattern (§5.3);
-  otherwise "Other rights". It shows status, id, allowed IPs ("all" when empty), last use, expiration.
+  otherwise "Other rights." It shows status, id, allowed IPs ("all" when empty), last use, expiration.
 - "Details" expands: full rules, application name and key, creation / last use / expiration dates (local time).
 - The current admin session's own credential is labelled "this session" and cannot be revoked from the list (use
   "Close the session") **(Claude's call, accepted)**.
@@ -148,7 +148,7 @@ registries or any other identifying element of the owner's private infrastructur
 ## 6. Architecture and tooling
 
 - **Stack (owner: option 1):** React + TypeScript + Vite, bundled into **one self-contained HTML file** (JS, CSS and
-  fonts inlined, e.g. `vite-plugin-singlefile` with fonts as base64) **(builder's call on the exact plugin)**.
+  fonts inlined, for example `vite-plugin-singlefile` with fonts as base64) **(builder's call on the exact plugin)**.
 - **Pure core** (owner's global rule): signature computation, rule generation, rule → domains parsing, IP/CIDR
   validation, `ovh.ini` and certbot command rendering, error mapping, i18n lookups live in a `src/core/`-like module with
   no I/O (no `fetch`, clock, storage or DOM; callers pass the timestamp, etc.). The API client and React components are
@@ -180,7 +180,7 @@ registries or any other identifying element of the owner's private infrastructur
 
 - Each access is a **key tag** with its ring; warm paper and brass tones; serif display face for titles, sans-serif
   for body text. The "New access" tile sits at the end of the grid as a dashed tag.
-- A dark variant of the same palette (e.g. dark leather and brass) for dark mode **(builder's call on exact colors)**.
+- A dark variant of the same palette (for example dark leather and brass) for dark mode **(builder's call on exact colors)**.
 - Mockups (list in the three styles, and the session + create flow): `.superpowers/brainstorm/` in this repository.
 
 ## 8. Approaches considered
@@ -192,7 +192,7 @@ registries or any other identifying element of the owner's private infrastructur
 | Preact                               | React-compatible at 4 KB; departs from the owner's stack for a size gain that does not matter here | Rejected           |
 | Hand-written HTML, no build          | Incompatible with lint/typing/coverage tooling                                                     | Rejected           |
 
-Admin-key storage: A (nothing stored) / **B (AK/AS remembered, admin CK per session — chosen by owner)** / C (all
+Admin-key storage: A (nothing stored) / **B (AK/AS remembered, admin CK per session—chosen by owner)** / C (all
 stored, encrypted with a passphrase).
 
 ## 9. Left to the builder
