@@ -28,7 +28,7 @@ describe("certbotRules", () => {
 
 describe("certbotDomains", () => {
   test("recovers the domains of certbot rules", () => {
-    expect(certbotDomains(certbotRules(["exemple.fr", "autre.fr"]))).toEqual(["exemple.fr", "autre.fr"]);
+    expect(certbotDomains(certbotRules(["example.fr", "autre.fr"]))).toEqual(["example.fr", "autre.fr"]);
   });
 
   test("recovers the domains of accesses made without the zone listing, or with it unslashed", () => {

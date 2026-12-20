@@ -45,7 +45,7 @@ beforeEach(async () => {
 function setup(routes: FakeRoutes = {}) {
   const fake = fakeFetch(API, {
     "GET /auth/time": { json: 0 },
-    "GET /domain/zone": { json: ["example.com", "exemple.fr", "autre.fr"] },
+    "GET /domain/zone": { json: ["example.com", "example.fr", "autre.fr"] },
     "POST /auth/credential": {
       json: { consumerKey: "newCK", validationUrl: "https://example.test/validate", state: "pendingValidation" },
     },
@@ -82,12 +82,12 @@ const submitName = "Create and validate at OVH";
 test("lists the zones, requires a domain and previews the exact rules", async () => {
   const user = userEvent.setup();
   setup();
-  const zone = await screen.findByRole("button", { name: "exemple.fr" });
+  const zone = await screen.findByRole("button", { name: "example.fr" });
   expect(screen.getByRole("button", { name: submitName })).toBeDisabled();
   await user.click(zone);
   await user.click(screen.getByRole("button", { name: "example.com" }));
   expect(zone).toHaveAttribute("aria-pressed", "true");
-  const preview = certbotRules(["exemple.fr", "example.com"])
+  const preview = certbotRules(["example.fr", "example.com"])
     .map((rule) => `${rule.method.padEnd(6)} ${rule.path}`)
     .join("\n");
   expect(screen.getByTestId("rules-preview").textContent).toBe(preview);
