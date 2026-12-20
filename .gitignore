@@ -21,3 +21,5 @@ vendor
 # END REPO-LINTER DEFINED ENTRIES
 
 *.tsbuildinfo
+/.vale/styles/*
+!/.vale/styles/config/

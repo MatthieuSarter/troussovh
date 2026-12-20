@@ -1,0 +1,42 @@
+{
+  "extensions": {
+    "markdown-tables": {
+      "enabled": true
+    }
+  },
+  "plugins": {
+    "md003": {
+      "style": "atx"
+    },
+    "md004": {
+      "style": "dash"
+    },
+    "md013": {
+      "line_length": 120,
+      "heading_line_length": 120,
+      "code_blocks": false,
+      "tables": false
+    },
+    "md035": {
+      "style": "---"
+    },
+    "md046": {
+      "style": "fenced"
+    },
+    "md048": {
+      "style": "backtick"
+    },
+    "md049": {
+      "style": "underscore"
+    },
+    "md050": {
+      "style": "asterisk"
+    },
+    "md055": {
+      "style": "leading_and_trailing"
+    },
+    "md060": {
+      "enabled": false
+    }
+  }
+}

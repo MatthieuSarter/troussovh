@@ -1,0 +1,4 @@
+[codespell]
+skip = *.lock,package-lock.json,CHANGELOG.md,.reports,.superpowers,src/locales/*
+# The author's name.
+ignore-words-list = sarter
